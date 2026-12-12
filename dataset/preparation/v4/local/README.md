@@ -3,7 +3,8 @@
 A local Ubuntu 24.04 VM under QEMU/KVM inside WSL, for writing, testing and piloting v4 recipes before they go to the
 GCP collection VMs (owner decision Q-030, 12-12-2026). The final runs are collected on GCP.
 
-**Every local run is kept** (owner, 12-12-2026): `stop` copies all runs out of the VM to `~/v4local/runs/` (add-only),
+**Every local run is kept until it is verified on Trillium** (owner, 12-12-2026; copies are deleted from the laptop only after a
+file-by-file check against `stratatrace/v4/local_pilots/` on Trillium): `stop` copies all runs out of the VM to `~/v4local/runs/` (add-only),
 `revert` refuses until that copy is fresh, and a re-run moves the older run aside instead of deleting it. Local runs
 can be used beside the VM runs, registered as their own campaign with this machine named (4 vCPU, 8 GB, Intel hybrid
 cores, stock `-generic` kernel): for example as part of the T0.9 portability set. They are never mixed in silently.
