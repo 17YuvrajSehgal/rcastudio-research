@@ -1,31 +1,33 @@
 #!/usr/bin/env python3
-# fs_call_wait.py - find a process whose file calls (create, remove, write) became many times slower, while the
-# rest of its work did not: a slow network file system under it.
+# fs_call_wait.py - find a process whose file NAMESPACE calls (create, open, remove, rename) became many times slower,
+# while the rest of its work did not: a slow network file system under it.
 #
 # On a network file system (NFS, SMB) the calls that change the namespace or must reach the server (create, unlink,
 # rename, synchronous write, close with flush) each wait for a round trip to the server. When the server or the
 # network is slow, these calls take tens of milliseconds instead of one or two, and the program's other calls do
-# not change. A slow LOCAL disk (blueprint 65) also slows file calls, but its time shows up in the block layer.
+# not change. Synchronous writes to a slow LOCAL volume (blueprints 65, 86) slow the writes, not these calls: a
+# local create or unlink only changes cached metadata and returns at once.
 #
 # Per process seen in the baseline:
-#   file calls   openat/creat/unlink/unlinkat/rename/mkdir/rmdir/write/close/fsync count and mean time, before and now
+#   namespace calls   openat/creat/unlink/unlinkat/rename/mkdir/rmdir: count and mean time, before and now
 #
 # Usage:
 #   python3 fs_call_wait.py <baseline_slice.txt> <fault_slice.txt> <slice_seconds>
 #   python3 fs_call_wait.py --selftest
 #   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt \
-#     'syscall_(entry|exit)_(openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat|rmdir|write|pwrite64|close|fsync|fdatasync)'
+#     'syscall_(entry|exit)_(openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat|rmdir)'
 import re
 import sys
 from collections import defaultdict
 
-MIN_CALLS = 50     # file calls of one process in the slice
+MIN_CALLS = 50     # namespace calls of one process in the slice
 MIN_MEAN_MS = 10.0  # their mean time in the slice (a local metadata call takes well under 2 ms)
 MIN_RISE = 5.0     # ... and this many times their mean in the baseline
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; call_times.py on fault run 1
 # of each language showed unlink 1.5 -> 85 ms, openat 1.2 -> 37 ms, write 1.4 -> 21 ms in C, Python and Go).
-CALLS = {"openat", "open", "creat", "unlink", "unlinkat", "rename", "renameat", "renameat2", "mkdir", "mkdirat", "rmdir",
-         "write", "pwrite64", "close", "fsync", "fdatasync"}
+# Changed 13-12-2026, before the first calibration result: write/close/fsync removed from the counted calls, so
+# synchronous writes on a slow local volume (C6, blueprint 86: write 14 -> 317 ms) do not count as a slow NFS.
+CALLS = {"openat", "open", "creat", "unlink", "unlinkat", "rename", "renameat", "renameat2", "mkdir", "mkdirat", "rmdir"}
 LINE = re.compile(r'^\[(\d\d):(\d\d):([\d.]+)\] \([^)]*\) \S+ syscall_(entry|exit)_(\w+): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = (\d+), procname = "([^"]*)"')
 
