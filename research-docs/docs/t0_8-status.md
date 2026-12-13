@@ -38,3 +38,8 @@ possible (sampler columns), not the program's own latency, which differs by lang
 Count towards 100: 75 + 9 (T0.1) + the families above that pass the evidence step at T0.5. Collectable here: 17
 (J2, J3, J5-J9, A5, A6, B1, B7, C6, C8, E4, E9, H1, E14; J1 and J4 blocked); E14 is a control and gets no
 blueprint, so at most 16 new blueprints: 100 if all pass, about 97-98 if 2-3 fail. B6 (deferred) would add one.
+
+**GCP collection done (13-12-2026):** 207 runs, campaign `v4-t08`, on Trillium under `dataset/runs/`, in
+`dataset/catalog/runs.csv` (now 1,498 runs, 106 problems). 204 of 207 valid (the 3 others are J4's gate runs); no run lost
+events. Table: `Blueprint/eval/t0_8/summary.md`. As-collected amendment: fault catalog section 7, 2026-12-13.
+

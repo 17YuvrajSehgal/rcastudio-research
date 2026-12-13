@@ -1,6 +1,6 @@
 # Candidate problems for the next collection (towards about 100)
 
-**Updated 12-12-2026**, from `dataset/catalog/` (1291 runs, 88 problems; includes v4 batches 3, 4 and 5). The row
+**Updated 13-12-2026**, from `dataset/catalog/` (1498 runs, 106 problems; includes v4 batches 3, 4, 5 and T0.8). The row
 notes inside tables A to H below were last edited on 08-12: for the 10 candidates of batches 3 and 4, this status
 table and the section "Collected in v4" are the current state. Status of every candidate, in one place:
 
@@ -8,15 +8,14 @@ table and the section "Collected in v4" are the current state. Status of every c
 |---|---|---|
 | collected in v3 | 32 | A1, A2, A3, A4, A8, C1, D1, D3, D4, D5, D6, D8, D9, D11, E5, E6, E11, F1, F2, F3, F4, F5, F6, F7, F8, G1, G2, G3, G5, H2, H3, and `slow_client` (new, in place of E3) |
 | collected in v4 only (controlled test programs) | 18 | B2, B4, B5, C2, C3, C4, C5, C7, D2, D10, E1, E7, E8, E10, E12, G6, H4, H6 (see "Collected in v4") |
-| parked | 5 | D7, B1, B6, E2, H5 (reasons in "Parked") |
 | removed (cancelled) | 6 | B3, B8, D12, E3, E13, G4 (reasons in "Removed") |
-| left, not started (no data) | 10 | A5, A6, A7, B7, C6, C8, E4, E9, E14, H1 (see "Left") |
+| collected in v4 T0.8 (13-12-2026) | 17 | A5, A6, B1, B7, C6, C8, E4, E9, E14 (negative control), H1, J2, J3, J5, J6, J7, J8, J9 (207 runs, 204 valid; see "Collected in v4") |
+| blocked or not working (T0.8) | 6 | A7, D7, H5, J1, J4 (blocked on the GCP machine), B6 (tried, no signal); reasons in `research-docs/docs/t0_8-status.md` |
+| covered by another problem | 1 | E2 (`short_timeout`, section I) |
 | from the partner's tickets, collected in v4 batch 5 | 10 | I1 to I10 (section I; 212 runs, all valid; `stuck_call` setting `tty` not built, see the fault catalog's 2026-12-12 amendment) |
-| from a web search, not started (no data) | 9 | J1 to J9 (section J), plan task T0.8 |
 
-So 60 candidates have data and 30 do not (10 left, 5 parked, 9 from the web search, 6 removed; E3 is counted as
-removed and its replacement `slow_client` as collected). **The 10 left, the 5 parked and J1-J9 are the collection list
-of plan task T0.8** (`research-docs/PLAN.md`, version 4); the ticket problems were task T0.1.
+So 77 candidates have data and 13 do not (6 blocked or not working, 1 covered, 6 removed; E3 is counted as removed and
+its replacement `slow_client` as collected). J4 also has 3 GCP gate runs and local pilot runs, but no valid GCP run.
 
 The 32 collected families have 5 aggressive runs each (Sock Shop, on Trillium) and three of
 them also 3 subtle runs. Rows in the tables are marked with their status.
@@ -351,3 +350,29 @@ Counted in "ready" are 4; "events" 5; "application" 1. (C3 and the three that ne
   50 minutes on today's numbers), and group priority there fell from 71.7 to 14.2 in one day
   of sweeps.
 - A fresh collection VM is needed (`vm_bootstrap.sh`, then `run_gate.sh gate01`).
+
+T0.8 (12-13 December 2026, plan task T0.8): 17 families on two GCP VMs, campaign `v4-t08`, 207 runs. Every fault run
+confirmed and every twin quiet, with the full kernel profile and no lost events, except J4's 3 gate runs (unconfirmed;
+J4 blocked). Recipe and check changes: the fault catalog's 2026-12-13 amendment. Blueprints come in T0.5.
+
+| # | family | fault runs | healthy twins | languages | blueprint |
+|---|---|---|---|---|---|
+| A5 | `softirq_storm` | 9 | 3 | C, Go, Python | - |
+| A6 | `timer_slack` | 6 | 2 | C, Python | - |
+| B1 | `slow_memory_leak` | 9 | 3 | C, Go, Python | - |
+| B7 | `slab_growth` | 9 | 3 | C, Go, Python | - |
+| C6 | `slow_log_volume` | 9 | 3 | C, Go, Python | - |
+| C8 | `disk_read_errors` | 9 | 3 | C, Go, Python | - |
+| E4 | `cache_stampede` | 9 | 3 | C, Go, Python | - |
+| E9 | `poison_message` | 9 | 3 | C, Go, Python | - |
+| E14 | `wrong_results` (negative control) | 3 | 1 | C | none (control) |
+| H1 | `kernel_hot_path` | 9 | 3 | C, Go, Python | - |
+| J2 | `trim_storm` | 6 | 2 | C, Python | - |
+| J3 | `mem_high` | 9 | 3 | C, Go, Python | - |
+| J5 | `accept_herd` | 6 | 2 | C, Python | - |
+| J6 | `inotify_limit` | 12 | 4 | C, Go, Python, Node | - |
+| J7 | `udp_drops` | 15 | 5 | all five | - |
+| J8 | `ptrace_attached` | 15 | 5 | all five | - |
+| J9 | `flock_contention` | 9 | 3 | C, Go, Python | - |
+| J4 | `direct_reclaim` (blocked) | 3 gate runs, unconfirmed | 0 | C, Go, Python | - |
+
