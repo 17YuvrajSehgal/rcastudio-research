@@ -18,6 +18,10 @@ out = sys.argv[4] if len(sys.argv) > 4 else None
 runs = [r for r in csv.DictReader(open(f"{S}/repo/dataset/catalog/runs.csv")) if r["campaign"] in ("v4-batch5", "v4-t08")]
 
 
+EV = os.environ.get("EV")   # the blueprint's event list: slices are filtered to it first, as extract_slice.sh would
+TMP = os.environ.get("TMPDIR", "/tmp")
+
+
 def verdict(b, f):
     p = subprocess.run(["python3", tool, b, f, "20"], capture_output=True, text=True, timeout=1800)
     v = [l for l in p.stdout.splitlines() if l.startswith("VERDICT")]
@@ -26,9 +30,18 @@ def verdict(b, f):
 
 def job(r):
     d = f"{W}/{r['run_id']}"
-    rows = [(r, "forward", verdict(f"{d}/base.txt", f"{d}/fault.txt"))]
+    b, f = f"{d}/base.txt", f"{d}/fault.txt"
+    if EV:   # grep is ~20x faster than the tools' Python parsing over the full slice
+        tb, tf = f"{TMP}/cal_{os.getpid()}_{r['run_id']}_b.txt", f"{TMP}/cal_{os.getpid()}_{r['run_id']}_f.txt"
+        for src, dst in ((b, tb), (f, tf)):
+            with open(dst, "w") as fh:
+                subprocess.run(["grep", "-E", EV, src], stdout=fh)
+        b, f = tb, tf
+    rows = [(r, "forward", verdict(b, f))]
     if r["problem"] in own:
-        rows.append((r, "reversed", verdict(f"{d}/fault.txt", f"{d}/base.txt")))
+        rows.append((r, "reversed", verdict(f, b)))
+    if EV:
+        os.remove(b); os.remove(f)
     return rows
 
 
