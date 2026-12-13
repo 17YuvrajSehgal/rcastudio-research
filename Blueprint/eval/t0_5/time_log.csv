@@ -1,2 +1,3 @@
 date,blueprint,problem,step,minutes,who,note
 2026-12-13,all,all 25 new,first look (step 2),25,claude+owner review,firstlook tool + reading 29 outputs
+2026-12-13,75-99,all 25 new,tools + calibration + yaml (steps 3-6),300,claude+owner review,25 tools written; calibration on 419 runs; 6 tools changed after calibration with rule history

@@ -32,7 +32,7 @@ tools:
     does: Per process, write calls and namespace calls with their mean time now and before; the verdict
     usage: sync_write_wait.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_(entry|exit)_(write|pwrite64|writev|fsync|fdatasync|openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat)
+  EV: syscall_(entry|exit)_(write|pwrite64|writev|fsync|fdatasync|openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

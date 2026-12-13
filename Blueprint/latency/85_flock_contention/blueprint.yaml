@@ -30,7 +30,7 @@ tools:
     does: Per process, flock calls and their mean time now and before; the verdict
     usage: flock_wait.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_(entry|exit)_flock
+  EV: syscall_(entry|exit)_flock|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

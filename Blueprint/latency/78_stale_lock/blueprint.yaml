@@ -33,7 +33,7 @@ tools:
     does: Per process, create calls failing with EEXIST now and before; the verdict
     usage: lock_exists.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_exit_(openat|open|creat|mkdir|mkdirat)
+  EV: syscall_exit_(openat|open|creat|mkdir|mkdirat)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

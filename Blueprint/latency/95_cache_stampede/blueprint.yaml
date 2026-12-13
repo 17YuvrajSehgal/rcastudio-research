@@ -9,10 +9,11 @@ confirms: Many cache entries expire or are flushed at the same time, so all requ
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A backend sees periodic load spikes and its latency rises inside them, while the front traffic is steady.
-status: 'Calibrated on its own v4 runs (3 of 9 found: c 2/3, go 0/3, python 1/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (0 of 407 fired). Not run by an agent yet.'
-background: '`call_bursts.py` counts, per process seen in the baseline, backend calls (connect, sendto) per second, the bursts
-  among them and the baseline''s busiest second.
+status: 'Calibrated on its own v4 runs (8 of 9 found: c 3/3, go 2/3, python 3/3; healthy twins 0 of 3 fired) and on the other
+  new v4 runs (0 of 407 fired). Go fault run 3 is missed: its steady socket writes (median 135 a second) make its bursts only
+  x2.8 the median; not tuned further, a looser bar would fit this one run. Not run by an agent yet.'
+background: '`call_bursts.py` counts, per process seen in the baseline, backend calls (connect, sendto, write) per second,
+  the bursts among them and the baseline''s busiest second.
 
   '
 lookalikes: 'A retry storm (blueprint 61): calls repeat after failures, with errors.
@@ -31,7 +32,7 @@ tools:
     does: Per process, backend calls per second, bursts and the baseline peak; the verdict
     usage: call_bursts.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_entry_(connect|sendto)|sched_switch
+  EV: syscall_entry_(connect|sendto|write)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS
@@ -100,6 +101,6 @@ report: 'fault_type: cache_stampede. Copy the VERDICT line. Fix: Spread cache ex
   '
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
-- '**Own runs: 3 of 9** (c 2/3, go 0/3, python 1/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
+- '**Own runs: 8 of 9** (c 3/3, go 2/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
 - '**On the other new v4 runs:** 0 of 407 fired.'
 - The bars and every later change are in the tool's header, with the reason.

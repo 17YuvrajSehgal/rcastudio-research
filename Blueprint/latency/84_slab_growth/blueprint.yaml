@@ -32,7 +32,7 @@ tools:
     does: Per process, failed name lookups now and before; the verdict
     usage: neg_lookups.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_exit_(newfstatat|statx|newlstat|openat|open|access|faccessat)
+  EV: syscall_exit_(newfstatat|statx|newlstat|openat|open|access|faccessat)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

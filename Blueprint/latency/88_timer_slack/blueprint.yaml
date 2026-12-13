@@ -31,7 +31,7 @@ tools:
     does: Per process, timer lateness p90 now and before; the verdict
     usage: timer_late.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: timer_hrtimer_(start|expire_entry)
+  EV: timer_hrtimer_(start|expire_entry)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

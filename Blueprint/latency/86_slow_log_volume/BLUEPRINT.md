@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `sync_write_wait.py` | Per process, write calls and namespace calls with their mean time now and before; the verdict | `sync_write_wait.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_(entry|exit)_(write|pwrite64|writev|fsync|fdatasync|openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat)'`
+`EV='syscall_(entry|exit)_(write|pwrite64|writev|fsync|fdatasync|openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat)|sched_switch'`
 
 ## Part 3. Procedure
 

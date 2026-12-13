@@ -1,0 +1,105 @@
+# Blueprint 94 as a structure (13-12-2026, T0.5). The source of BLUEPRINT.md (bp_render.py) and of the agent's steps.
+
+id: stuck_call
+fault_type: stuck_call
+title: a program's threads are stuck in a call that never returns (waiting on a local object no one will serve)
+problem_class: Process lifecycle (blocked calls)
+confirms: Worker threads entered a call that waits for another party (opening a FIFO with no writer, waiting for a child that
+  never exits, reading a pipe no one closes); that party never comes, so the calls never return and the workers stop.
+evidence: An LTTng kernel trace only
+not_used: Logs, metrics, spans, source code
+when_to_use: A program stops serving although it is alive, uses no CPU and its locks are free.
+status: 'Calibrated on its own v4 runs (27 of 30 found: c 6/6, go 6/6, java 6/6, node 3/6, python 6/6; healthy twins 0 of
+  10 fired) and on the other new v4 runs (0 of 379 fired). Node''s child setting is missed (3 runs): its wait for the child
+  shows only as futex waits in the libuv pool, which count as idle (a measured limit). Not run by an agent yet.'
+background: '`stuck_calls.py` finds, in one long slice, threads whose last event is a call''s entry with no exit for 10 s
+  or more, per process and call, and whether the process was working before.
+
+  '
+lookalikes: 'A deadlock (blueprint 14): the threads wait in futex on locks.
+
+  A dependency outage (blueprint 15): the threads wait for a remote peer (recvfrom).
+
+  '
+tools:
+  idx_summary.py:
+    does: Date, span, health
+    usage: idx_summary.py <trace_dir> [--rate SECONDS]
+  extract_slice.sh:
+    does: Cuts one slice with the events you name
+    usage: extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'
+  stuck_calls.py:
+    does: In one long slice, threads hung in a non-idle call and whether their process was working; the verdict
+    usage: stuck_calls.py <long_slice> <secs>
+vars:
+  EV: syscall_(entry|exit)_
+facts:
+  day: trace date, YYYY-MM-DD (UTC)
+  trace_start: first packet time, HH:MM:SS
+  trace_end: last packet time, HH:MM:SS
+  fault_time: start of the suspect slice, HH:MM:SS
+  base_time: start of the baseline slice, HH:MM:SS
+start: check_trace
+steps:
+  check_trace:
+    kind: fixed
+    goal: Know the date, when the trace starts and ends, and whether it is healthy.
+    run:
+    - - idx_summary.py
+      - $TRACE
+    extract:
+      day: ^date \(UTC\)\s*:\s*(\S+)
+      trace_start: ^trace start\s*:\s*(\d\d:\d\d:\d\d)
+      trace_end: ^trace end\s*:\s*(\d\d:\d\d:\d\d)
+      duration_s: ^duration\s*:\s*([\d.]+)
+      lost_events: ^lost events\s*:\s*(.+)$
+    next: orient
+  orient:
+    kind: guided
+    goal: Pick a suspect time.
+    suggested:
+    - idx_summary.py $TRACE --rate 10
+    read: 'The last table is the trace data written per 10 s. Take ONE 60 s slice that starts about 20 s BEFORE the program
+      stopped working (or before the suspect time), so the calls that never return start inside it; the baseline time is not
+      used, set it to the same value.
+
+      '
+    sets:
+    - fault_time
+    - base_time
+    budget: 3
+    outcomes:
+      times_chosen:
+        when: both times are chosen
+        next: measure
+  measure:
+    kind: guided
+    goal: Run the tool on the slice.
+    suggested:
+    - extract_slice.sh $TRACE <day> <fault_time> 60 $WORK/s.txt $EV
+    - stuck_calls.py $WORK/s.txt 60
+    read: 'One table and one VERDICT line.
+
+      '
+    sets: []
+    budget: 5
+    outcomes:
+      'yes':
+        when: the tool reads THREADS ARE STUCK IN A CALL THAT NEVER RETURNS
+        line: 'VERDICT: THREADS ARE STUCK IN A CALL THAT NEVER RETURNS'
+        verdict: confirmed
+        fault_type: stuck_call
+        next: report
+      'no':
+        when: the tool reads NO STUCK CALLS
+        line: 'VERDICT: NO STUCK CALLS'
+        stop: No sign of this fault in the slice. Not this fault.
+report: 'fault_type: stuck_call. Copy the VERDICT line. Fix: Find the other party the call waits for (the FIFO''s writer,
+  the child) and fix it; give such calls a timeout (non-blocking open, waitpid with WNOHANG, poll with a timeout).
+
+  '
+measured:
+- 'Per-run lines: `RESULTS.md` next to this file.'
+- '**Own runs: 27 of 30** (c 6/6, go 6/6, java 6/6, node 3/6, python 6/6); healthy twins 0 of 10 fired.'
+- '**On the other new v4 runs:** 0 of 379 fired.'
+- The bars and every later change are in the tool's header, with the reason.

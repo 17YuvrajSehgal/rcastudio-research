@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `timer_late.py` | Per process, timer lateness p90 now and before; the verdict | `timer_late.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='timer_hrtimer_(start|expire_entry)'`
+`EV='timer_hrtimer_(start|expire_entry)|sched_switch'`
 
 ## Part 3. Procedure
 

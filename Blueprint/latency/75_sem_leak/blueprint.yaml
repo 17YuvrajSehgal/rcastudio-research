@@ -31,7 +31,7 @@ tools:
     does: Per process, semget calls failing with ENOSPC now and before; the verdict
     usage: sem_fail.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_exit_(semget|semctl)
+  EV: syscall_exit_(semget|semctl)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

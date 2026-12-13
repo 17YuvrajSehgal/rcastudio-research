@@ -31,7 +31,7 @@ tools:
     does: Per process, namespace calls and their mean time now and before; the verdict
     usage: fs_call_wait.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_(entry|exit)_(openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat|rmdir)
+  EV: syscall_(entry|exit)_(openat|open|creat|unlink|unlinkat|rename|renameat|renameat2|mkdir|mkdirat|rmdir)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

@@ -9,10 +9,10 @@ confirms: The program takes a little more memory every second (mmap, brk) and re
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A process's memory grows steadily over minutes or hours until it hits a limit, with no change in load.
-status: 'Calibrated on its own v4 runs (0 of 9 found: c 0/3, go 0/3, python 0/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (10 of 407 fired). Not run by an agent yet.'
-background: '`mem_growth.py` sums, per process seen in the baseline, memory mapped minus memory unmapped plus heap growth,
-  now and before.
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
+  new v4 runs (0 of 407 fired). Not run by an agent yet.'
+background: '`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap
+  growth, now and before, and whether it grows steadily across the slice at a slow rate.
 
   '
 lookalikes: 'Negative dentries (blueprint 84): kernel memory grows, the program''s own does not.
@@ -31,7 +31,7 @@ tools:
     does: Per process, net memory growth now and before; the verdict
     usage: mem_growth.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_(entry|exit)_(mmap|munmap|brk)
+  EV: syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS
@@ -100,6 +100,6 @@ report: 'fault_type: slow_memory_leak. Copy the VERDICT line. Fix: Find the allo
   '
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
-- '**Own runs: 0 of 9** (c 0/3, go 0/3, python 0/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
-- '**On the other new v4 runs:** 10 of 407 fired.'
+- '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
+- '**On the other new v4 runs:** 0 of 407 fired.'
 - The bars and every later change are in the tool's header, with the reason.

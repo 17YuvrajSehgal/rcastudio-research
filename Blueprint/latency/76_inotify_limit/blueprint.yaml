@@ -32,7 +32,7 @@ tools:
     does: Per process, inotify_add_watch calls failing with ENOSPC now and before; the verdict
     usage: watch_fail.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_exit_(inotify_add_watch|inotify_rm_watch)
+  EV: syscall_exit_(inotify_add_watch|inotify_rm_watch)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

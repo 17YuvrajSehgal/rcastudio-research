@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `sem_fail.py` | Per process, semget calls failing with ENOSPC now and before; the verdict | `sem_fail.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_exit_(semget|semctl)'`
+`EV='syscall_exit_(semget|semctl)|sched_switch'`
 
 ## Part 3. Procedure
 

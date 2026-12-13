@@ -330,7 +330,9 @@ def write(bp, note):
 NOTES = {
     78: "Node misses all 3: Ubuntu's libuv sends Node's file operations through io_uring and the kernel profile has no io_uring events, so the failing creates are not in the trace (a data limit, not a bar). ",
     97: "C fault run 3 has no readable suspect slice: the trace reader stops 7 s after the injection on a corrupt record (no event record class with ID 65533), at the heaviest audit load; a data defect of that run. ",
-    99: "Go and Node keep request deadlines in event-loop timers, so their waits end by timeout fault or not; this tool cannot see them (a measured limit). ",
+    99: "Go and Node keep request deadlines in event-loop timers, so their waits end by timeout fault or not; this tool cannot see them (a measured limit). Calibrated on slices cut without sched_switch; the other system calls in them named the processes. ",
+    94: "Node's child setting is missed (3 runs): its wait for the child shows only as futex waits in the libuv pool, which count as idle (a measured limit). ",
+    95: "Go fault run 3 is missed: its steady socket writes (median 135 a second) make its bursts only x2.8 the median; not tuned further, a looser bar would fit this one run. ",
 }
 if __name__ == "__main__":
     only = [int(x) for x in os.environ.get("ONLY", "").split(",") if x]

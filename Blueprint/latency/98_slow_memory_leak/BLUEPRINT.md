@@ -10,11 +10,11 @@
 
 **When to use this.** A process's memory grows steadily over minutes or hours until it hits a limit, with no change in load.
 
-**Status.** Calibrated on its own v4 runs (0 of 9 found: c 0/3, go 0/3, python 0/3; healthy twins 0 of 3 fired) and on the other new v4 runs (10 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
 
 ## Part 1. Background
 
-`mem_growth.py` sums, per process seen in the baseline, memory mapped minus memory unmapped plus heap growth, now and before.
+`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, and whether it grows steadily across the slice at a slow rate.
 
 Problems that look similar:
 
@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `mem_growth.py` | Per process, net memory growth now and before; the verdict | `mem_growth.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_(entry|exit)_(mmap|munmap|brk)'`
+`EV='syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch'`
 
 ## Part 3. Procedure
 
@@ -79,6 +79,6 @@ fault_type: slow_memory_leak. Copy the VERDICT line. Fix: Find the allocation th
 ## Part 4. Measured, and limits
 
 - Per-run lines: `RESULTS.md` next to this file.
-- **Own runs: 0 of 9** (c 0/3, go 0/3, python 0/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 10 of 407 fired.
+- **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
+- **On the other new v4 runs:** 0 of 407 fired.
 - The bars and every later change are in the tool's header, with the reason.

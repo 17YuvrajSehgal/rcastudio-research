@@ -31,7 +31,7 @@ tools:
     does: Per process, read calls failing with EIO now and before; the verdict
     usage: read_eio.py <baseline_slice> <fault_slice> <secs>
 vars:
-  EV: syscall_exit_(read|pread64|readv)
+  EV: syscall_exit_(read|pread64|readv)|sched_switch
 facts:
   day: trace date, YYYY-MM-DD (UTC)
   trace_start: first packet time, HH:MM:SS

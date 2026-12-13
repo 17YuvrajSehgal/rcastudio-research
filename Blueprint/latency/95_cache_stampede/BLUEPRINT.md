@@ -10,11 +10,11 @@
 
 **When to use this.** A backend sees periodic load spikes and its latency rises inside them, while the front traffic is steady.
 
-**Status.** Calibrated on its own v4 runs (3 of 9 found: c 2/3, go 0/3, python 1/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (8 of 9 found: c 3/3, go 2/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Go fault run 3 is missed: its steady socket writes (median 135 a second) make its bursts only x2.8 the median; not tuned further, a looser bar would fit this one run. Not run by an agent yet.
 
 ## Part 1. Background
 
-`call_bursts.py` counts, per process seen in the baseline, backend calls (connect, sendto) per second, the bursts among them and the baseline's busiest second.
+`call_bursts.py` counts, per process seen in the baseline, backend calls (connect, sendto, write) per second, the bursts among them and the baseline's busiest second.
 
 Problems that look similar:
 
@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `call_bursts.py` | Per process, backend calls per second, bursts and the baseline peak; the verdict | `call_bursts.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_entry_(connect|sendto)|sched_switch'`
+`EV='syscall_entry_(connect|sendto|write)|sched_switch'`
 
 ## Part 3. Procedure
 
@@ -79,6 +79,6 @@ fault_type: cache_stampede. Copy the VERDICT line. Fix: Spread cache expiry (jit
 ## Part 4. Measured, and limits
 
 - Per-run lines: `RESULTS.md` next to this file.
-- **Own runs: 3 of 9** (c 2/3, go 0/3, python 1/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
+- **Own runs: 8 of 9** (c 3/3, go 2/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
 - **On the other new v4 runs:** 0 of 407 fired.
 - The bars and every later change are in the tool's header, with the reason.

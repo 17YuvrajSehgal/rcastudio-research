@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `read_eio.py` | Per process, read calls failing with EIO now and before; the verdict | `read_eio.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_exit_(read|pread64|readv)'`
+`EV='syscall_exit_(read|pread64|readv)|sched_switch'`
 
 ## Part 3. Procedure
 

@@ -29,7 +29,7 @@ Problems that look similar:
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
 | `lock_exists.py` | Per process, create calls failing with EEXIST now and before; the verdict | `lock_exists.py <baseline_slice> <fault_slice> <secs>` |
 
-`EV='syscall_exit_(openat|open|creat|mkdir|mkdirat)'`
+`EV='syscall_exit_(openat|open|creat|mkdir|mkdirat)|sched_switch'`
 
 ## Part 3. Procedure
 
