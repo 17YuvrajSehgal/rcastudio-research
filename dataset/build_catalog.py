@@ -30,7 +30,11 @@ V4_BATCH1 = {"deadlock", "lock_contention", "priority_inversion", "cpu_starvatio
 V4_LATER = {**dict.fromkeys(["slow_device", "io_cap", "page_cache_stolen", "swap_thrash", "compound"], "v4-batch3"),
             **dict.fromkeys(["file_scan", "bad_port", "wrong_dns", "inode_full", "writeback_throttle"], "v4-batch4"),
             **dict.fromkeys(["signal_kill", "orphan_procs", "slow_network_fs", "audit_overhead", "oom_kill", "short_timeout",
-                             "stale_lock", "stuck_call", "stuck_call_child", "sem_leak", "crash_signal"], "v4-batch5")}
+                             "stale_lock", "stuck_call", "stuck_call_child", "sem_leak", "crash_signal"], "v4-batch5"),
+            **dict.fromkeys(["slow_memory_leak", "udp_drops", "ptrace_attached", "inotify_limit", "trim_storm", "accept_herd",
+                             "wrong_results", "timer_slack", "mem_high", "direct_reclaim", "flock_contention", "slab_growth",
+                             "slow_log_volume", "disk_read_errors", "cache_stampede", "poison_message", "kernel_hot_path",
+                             "softirq_storm"], "v4-t08")}
 # v4 recipes that are one setting of a problem (batch 5): the setting goes into the run id instead of "default"
 V4_SETTING = {"stuck_call": "fifo", "stuck_call_child": "child", "oom_kill": "oom-kill"}
 problems, cat = {}, {}

@@ -87,3 +87,21 @@ stale_lock,H_kernel_host,I7,a lock file left by a dead process blocks every late
 orphan_procs,H_kernel_host,I8,children outlive their killed parent and keep using CPU,v4:orphan_procs,from the partner's tickets (T0.0)
 sem_leak,H_kernel_host,I9,leaked System V semaphore sets reach the kernel limit (semget ENOSPC),v4:sem_leak,from the partner's tickets (T0.0)
 audit_overhead,H_kernel_host,I10,an audit rule makes every file system call slower,v4:audit_overhead,from the partner's tickets (T0.0)
+slow_memory_leak,B_memory,B1,a program keeps a little more memory every second and never frees it (1 MB/s for 10 minutes),v4:slow_memory_leak,from T0.8
+trim_storm,B_memory,J2,"the allocator gives freed memory back to the kernel after every request, so the next request faults it in again",v4:trim_storm,from T0.8
+mem_high,B_memory,J3,a cgroup memory.high just below the group's use: the kernel throttles and reclaims the program's memory on every allocation,v4:mem_high,from T0.8
+direct_reclaim,B_memory,J4,free memory near the low watermark: the program's own allocations stall in direct reclaim,v4:direct_reclaim,from T0.8; blocked on the collection machine (T0.8): on the 12-vCPU GCP VM kswapd keeps up; only 3 unconfirmed gate runs; local pilots kept on Trillium
+slab_growth,B_memory,B7,kernel memory (negative dentries) grows inside the program's memory group and pushes it against memory.high,v4:slab_growth,from T0.8; weak signal on GCP (memory.high events p90 about 1-2/s)
+timer_slack,A_cpu_sched,A6,a large timer slack on a periodic task: its timers fire up to 50 ms late,v4:timer_slack,from T0.8
+softirq_storm,A_cpu_sched,A5,a packet flood on the program's CPU: softirq work takes the CPU from the program,v4:softirq_storm,from T0.8; mild storm by design (hping3 -i u20; --flood lost trace events)
+udp_drops,D_network,J7,a UDP socket receive buffer too small for the stream: the kernel drops datagrams,v4:udp_drops,from T0.8; Python drop rate lower (about 9/s)
+accept_herd,D_network,J5,many pre-forked workers wait on one listening socket without EPOLLEXCLUSIVE: every connection wakes them all,v4:accept_herd,from T0.8
+ptrace_attached,H_kernel_host,J8,a tracer (strace) attached through ptrace stops the program at every system call,v4:ptrace_attached,from T0.8
+inotify_limit,H_kernel_host,J6,inotify watches leak until the user's watch limit is reached: new watches fail,v4:inotify_limit,from T0.8
+kernel_hot_path,H_kernel_host,H1,a long netfilter rule list is checked for every packet: kernel network time grows,v4:kernel_hot_path,from T0.8
+slow_log_volume,C_disk_fs,C6,synchronous log writes go to a slow volume: every request waits for the disk,v4:slow_log_volume,from T0.8
+disk_read_errors,C_disk_fs,C8,part of a file returns I/O errors from the device: reads there fail,v4:disk_read_errors,from T0.8
+flock_contention,E_dependency,J9,workers serialise on one file lock (flock) whose holder is slow,v4:flock_contention,from T0.8
+cache_stampede,E_dependency,E4,a client cache is emptied at once and every key goes to the slow server together,v4:cache_stampede,from T0.8
+poison_message,E_dependency,E9,"one queue item always fails and is redelivered for ever, blocking the consumer",v4:poison_message,from T0.8
+wrong_results,E_dependency,E14,the server answers wrong data at normal speed,v4:wrong_results,from T0.8; negative control: no kernel signal expected; no blueprint
