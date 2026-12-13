@@ -552,9 +552,14 @@ reclaims (the group, the program's own allocation, the OOM killer, other files, 
 The 2026-12-12 T0.8 predictions are NOT edited. This list says what was collected and where the recipe or the
 check differs from the registered text, so each prediction is scored against the recipe that ran. Recipes:
 `dataset/preparation/v4/problems/<name>/problem.sh`; full history in `research-docs/docs/t0_8-status.md` and
-`research-docs/RUNLOG.md`. Collected on two GCP VMs (12 vCPU, kernel 7.0.0-1021-gcp), campaign `v4-t08`: 207 runs,
-204 valid, no run lost events (`Blueprint/eval/t0_8/summary.md`). The checks marked "changed" were changed on the
-local VM after seeing pilot data, before any GCP run; the pilot runs were re-scored with the new check.
+`research-docs/RUNLOG.md`. Collected on two GCP VMs of the same shape (12 vCPU, 40 GB, kernel 7.0.0-1021-gcp, repo
+commit d03a8e9; provenance `kernel.txt`), campaign `v4-t08`: 207 runs, 204 valid, no run lost events
+(`Blueprint/eval/t0_8/summary.md`). The checks marked "changed" were changed on the local VM after seeing pilot data,
+before any GCP run. For J8, J5, C6, H1 and A5 the existing pilot runs were re-scored with the new check; for J3, B7 and
+J4 the recipe changed too, so new pilot runs were made with the new check instead.
+Event check: every run, local pilots and GCP runs, passed the full kernel profile check (`meta/check_profile.txt`:
+every event of `kernel_profile.sh` v5 recorded). The events each prediction names were NOT checked one by one in a
+separate short trace; that check is done on the data at the evidence step (T0.5).
 
 | family | registered | as collected | effect on the predictions |
 |---|---|---|---|
@@ -562,23 +567,23 @@ local VM after seeing pilot data, before any GCP run; the pilot runs were re-sco
 | A6 `timer_slack` | C, Go, Python | C, Python. Go skipped: its timers run on runtime threads, not the thread that set the slack | wake-ups about 50 ms late (0.15 -> 50.1 ms), as predicted |
 | A7 `cpu_freq_drop` | expected blocked | blocked: no cpufreq on the local or the GCP VM | not tested |
 | B1 `slow_memory_leak` | as registered | as registered; check RSS x3 | memory 5-15 -> about 315-325 MB per run |
-| B6 `cold_start` | the supervisor restarts the worker once under load | not collected. Tried instead: svc re-executes itself every 15 s with the page cache dropped (C, Go, Python, local VM); no cold-start signal (C restarts nearly free, Go died after its first re-exec) | not tested; 6 local pilot runs on Trillium (`v4/local_pilots/`) |
-| B7 `slab_growth` | memory.high 200 MB | memory.high = the program's use + 32 MB (200 MB raised it too slowly); check memory.high events/s, p90 | weak on GCP: 1-2 events/s (6-9 on the local VM) |
+| B6 `cold_start` | the supervisor restarts the worker once under load | not collected, and NOT tested in its registered form (the supervisor of `crash_loop`, aimed at Java, Node, Python). Tried instead: svc re-executes itself every 15 s with the page cache dropped (C, Go, Python, local VM); no cold-start signal (C restarts nearly free, Go died after its first re-exec) | not tested; the design tried dropped Java and Node, the languages the prediction is about; 6 local pilot runs on Trillium (`v4/local_pilots/`); owner question Q-032 |
+| B7 `slab_growth` | memory.high 200 MB | memory.high = the program's use + 32 MB (200 MB raised it too slowly); check memory.high events/s, p90 | weak on GCP: 0 -> 1-2 events/s (6-9 on the local VM); the check has no floor, so 0 -> 1 passes (Python) |
 | C6 `slow_log_volume` | request threads in D state | as registered; check p99 x3 (changed: D-state count was at its top without the fault) | p99 about 18 -> 347 ms |
 | C8 `disk_read_errors` | errors on part of the blocks | errors on the second half of the file (the first version marked one whole extent) | about half the reads fail (170-195/s) |
-| D7 `conntrack_full` | C first | blocked: `nf_conntrack_max` is host-wide, so a full table cuts the whole host, the collector's SSH included | not tested |
+| D7 `conntrack_full` | a namespace with a tiny table; C first | not collected. The registered namespace design was not piloted in T0.8. The earlier Sock Shop calibration (progress-notes 25-11-2026) set the host-wide `nf_conntrack_max` at the entry count: the whole host stopped (site, metrics, name resolution) and the load generator did not recover; a milder setting was never measured properly | not tested |
 | E4 `cache_stampede` | cache emptied every 10 s | every 5 s; check server calls/s, p90 | bursts of 170-185 calls/s |
 | E9 `poison_message` | as registered | as registered; the program's word was renamed (`poison` -> `item_errs`) | about 1,000 failed deliveries/s (C, Go), 3,900-6,900/s (Python) |
 | E14 `wrong_results` | negative control | as registered | control: 400 bad answers/s, no kernel change expected |
-| H1 `kernel_hot_path` | C first | C, Go, Python; check host softirq time x2.5 (changed from p99, which rose only about x2) | softirq time about 0.01-0.06 -> 0.23-0.27 cores |
-| H5 `clock_step` | expected blocked | blocked (a clock step corrupts the run's own timestamps) | not tested |
-| J1 `mmap_lock` | workers wait on the memory-map lock | blocked: the churn runs (minor faults x29-x55) but the request threads do not wait (p99 x0.8-x1.4); per-VMA locks (kernel 6.4+) remove the contention | prediction is wrong on current kernels |
+| H1 `kernel_hot_path` | C first | C, Go, Python; check host softirq time x2.5 (changed from p99, which rose only about x2) | softirq time about 0.01-0.06 -> 0.23-0.33 cores |
+| H5 `clock_step` | expected blocked | not collected, by design decision, not measured: a clock step would corrupt the run's own timestamps (question Q-017 still open) | not tested |
+| J1 `mmap_lock` | workers wait on the memory-map lock | not collected: on the local VM (kernel 6.8) the churn runs (minor faults x29-x55) but requests do not slow (p99 x0.8-x1.4), even with a 1 MB churn. The cause is NOT measured (per-VMA locks, kernel 6.4+, is a guess; the request threads' own mmap/munmap still take the lock for writing). The registered fallback (`sched_switch` waits inside mmap/munmap) was not used, and the GCP kernel 7.0 was not tried | not tested; the prediction is not shown wrong, only no slowdown was seen at this setting on one kernel |
 | J2 `trim_storm` | as registered | as registered; check minor faults/s | as predicted |
-| J3 `mem_high` | 80% of use; all five languages | 95% of use (80% froze the program); C, Go, Python; check memory.high events/s | Java and Node not tested |
-| J4 `direct_reclaim` | 1 MB per request; all five | 4 MB per request; C, Go, Python; check host direct-reclaim stalls/s, p90. Passed on the 4-vCPU local VM; on GCP all three gate runs were unconfirmed (0 -> 0: kswapd keeps up on 12 vCPU) and the rest was skipped | blocked on the collection machine; a machine-dependence case for T0.9; 3 GCP gate runs (caveat in runs.csv) and the local pilots kept |
+| J3 `mem_high` | 80% of use; all five languages | 95% of use (80% froze the program); C, Go, Python (Java and Node skipped: their heaps set the working set, reason argued in the recipe, not measured); check memory.high events/s (changed from p99, which missed Python: it froze) | Java and Node not tested; the check does not show whether the programs kept serving |
+| J4 `direct_reclaim` | 1 MB per request; all five | 4 MB per request; C, Go, Python (Java and Node skipped, reason argued, not measured); check host direct-reclaim stalls/s, p90 (changed from the median). Passed on the 4-vCPU local VM; on GCP all three gate runs were unconfirmed (per-second p90 0 -> 0; in the C run 89 stalls host-wide in the first 40 s of the fault, `meta/injection.txt`) and the rest was skipped | a calibration failure on the GCP machine, not a measured kernel limit (that kswapd keeps up there is a guess: its scan rate was not measured); a machine-dependence case for T0.9; 3 GCP gate runs (caveat in runs.csv) and the local pilots kept |
 | J5 `accept_herd` | as registered | as registered; check failed accepts/s with a floor of 50/s (a twin moving 0 -> 1 had counted as moved) | 630-1,080 failed accepts/s |
 | J6 `inotify_limit` | limit 2,000 | limit 1,000; C, Go, Python, Node (Java skipped, as registered) | as predicted |
-| J7 `udp_drops` | bursts of 200 datagrams | 100 datagrams of 512 bytes every 50 ms into a 4 KB buffer; check host Udp RcvbufErrors/s | 9-25 drops/s (Python lowest), about 1,850/s for Node |
+| J7 `udp_drops` | bursts of 200 datagrams | 100 datagrams of 512 bytes every 50 ms into a 4 KB buffer; check host Udp RcvbufErrors/s | 9-29 drops/s (Python lowest), about 1,850/s for Node |
 | J8 `ptrace_attached` | as registered | as registered; check voluntary context switches x3 (changed from p99, which missed Node) | context switches x4 (C) to x13 (Python) |
 | J9 `flock_contention` | as registered | as registered; check blocked lock requests in /proc/locks | 2-3 waiters, as predicted |
 

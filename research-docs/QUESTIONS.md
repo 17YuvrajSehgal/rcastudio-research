@@ -35,6 +35,10 @@ None.
   - option **D**: leave both as they are
   _Recommendation:_ B now (cheap), A only if product-team tickets are expected among the dropped ones.
   _Deferred. Default for now:_ Do not mine the dropped tickets and leave the 236 blocked records on Trillium, until the owner has looked at the 384 shareable records.
+- **Q-032** (needs: anyone; asked 2026-12-12 by claude)
+  B6 cold_start: try the registered design (the crash_loop supervisor restarts a Java/Node/Python worker once under load), or leave B6 out of the 100?
+  _Why it matters:_ T0.8 review (13-12-2026). The design I tried (the program re-executes itself) gave no cold-start signal in C, Go or Python and dropped Java and Node, the languages the prediction is about. The registered design needs about half a day of recipe work plus a fresh GCP VM (the GCP project now reports billing off). B6 is the only candidate that could add a spare blueprint above 100.
+  _Deferred. Default for now:_ B6 stays out: recorded as not tested in its registered form; the count stays at most 100 with no spare
 
 ## Answered or skipped (newest first)
 

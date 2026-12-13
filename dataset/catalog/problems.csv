@@ -81,7 +81,7 @@ compound,H_kernel_host,H6,two faults at once: a new connection per request and a
 stuck_call,E_dependency,I1,a thread stuck for ever in one system call on a local object (a pipe with no writer or a child that never exits),v4:stuck_call;v4:stuck_call_child,from the partner's tickets (T0.0)
 slow_network_fs,C_disk_fs,I3,many small file operations on a network file system each wait one network round trip,v4:slow_network_fs,from the partner's tickets (T0.0)
 signal_kill,H_kernel_host,I4,another process kills the worker with a signal and its supervisor restarts it,v4:signal_kill,from the partner's tickets (T0.0)
-short_timeout,E_dependency,I5,a client timeout shorter than the server's normal answer time; no retry,v4:short_timeout,from the partner's tickets (T0.0); expected to cover E2 (to be checked in T0.8)
+short_timeout,E_dependency,I5,a client timeout shorter than the server's normal answer time; no retry,v4:short_timeout,from the partner's tickets (T0.0); covers E2 by design (no-retry); not checked separately with data (T0.8)
 crash_signal,F_code,I6,a worker crashes on a fault signal (SIGSEGV or SIGABRT) again and again,v4:crash_signal,from the partner's tickets (T0.0)
 stale_lock,H_kernel_host,I7,a lock file left by a dead process blocks every later job,v4:stale_lock,from the partner's tickets (T0.0)
 orphan_procs,H_kernel_host,I8,children outlive their killed parent and keep using CPU,v4:orphan_procs,from the partner's tickets (T0.0)

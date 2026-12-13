@@ -133,3 +133,4 @@ One line per entry. Read this first, then open only the entries you need.
 - [0129](0129-2026-12-12-t0-8-local-pilots-12-families-pass-4-reruns-queued.md) 2026-12-12 · experiment · T0.8 local pilots: 12 families pass, 4 reruns queued, checks moved to mechanism measures
 - [0130](0130-2026-12-12-q-031-answered-gcp-as-planned-t0-8-final-runs-on-g.md) 2026-12-12 · question · Q-031 answered: GCP as planned: T0.8 final runs on GCP (3 fault + 1...
 - [0131](0131-2026-12-12-local-pilot-runs-deleted-from-the-laptop-after-a-f.md) 2026-12-12 · decision · Local pilot runs deleted from the laptop after a file-by-file check of their Trillium copy
+- [0132](0132-2026-12-12-t0-8-review-fixes-honest-wording-for-the-not-colle.md) 2026-12-12 · deviation · T0.8 review fixes: honest wording for the not-collected families

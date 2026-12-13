@@ -2,7 +2,7 @@
 # memory-map lock (J1, from a web search: LWN and the kernel's mmap_lock tracepoint commit; fault_catalog amendment
 # 2026-12-12, plan task T0.8).
 # Program: the shared svc (C, Go, Python). Every request maps, touches and unmaps 256 KB (V4_TOUCH_KB, healthy runs
-# too). With the fault on (word mmap_churn) an extra thread maps and unmaps 64 KB in a tight loop: each call takes the
+# too). With the fault on (word mmap_churn) an extra thread maps and unmaps 1 MB in a tight loop (64 KB at first): each call takes the
 # process's memory-map lock for writing, so the request threads wait for it inside their own mmap and munmap calls.
 # EVENT CHECK (12-12-2026): the kernel has mmap_lock tracepoints, but LTTng does not offer them (lttng list --kernel),
 # so the trace shows the effect through the syscalls (mmap/munmap durations, one thread calling them thousands of
