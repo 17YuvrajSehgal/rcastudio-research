@@ -24,6 +24,10 @@ MIN_KILLS = 5      # kills of one program name by other processes in the slice (
 MAX_BASE = 1       # ... and at most this many before
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; probe.py on fault run 1 showed
 # 19 SIGKILLs bash -> crashloop_c with code 0 in 20 s, none before).
+# Rule history:
+#   13-12-2026, calibration on the 419 new runs: disk_read_errors__controlled-go__default__fault__r1 fired on sshd
+#   ending its own session children (6 kills, sender and target both sshd). A program signalling its own processes
+#   (the same name) is lifecycle work, not something killing it: senders with the target's name are not counted.
 FATAL = {"1", "2", "3", "9", "15"}
 LINE = re.compile(r'^\[[\d:.]+\] \([^)]*\) \S+ signal_generate: \{ cpu_id = \d+ \}, \{ pid = (\d+), tid = \d+, '
                   r'procname = "([^"]*)".*?\{ sig = (\d+), errno = -?\d+, code = (-?\d+), comm = "([^"]*)", pid = (\d+)')
@@ -36,7 +40,7 @@ def read(lines):
         m = LINE.match(line)
         if m:
             spid, sname, sig, code, tname, tpid = m.groups()
-            if sig in FATAL and code in ("0", "-6") and spid != tpid:
+            if sig in FATAL and code in ("0", "-6") and spid != tpid and sname != tname:
                 kills[tname] += 1; senders[(tname, sname)] += 1
             continue
         e = EXEC.match(line)

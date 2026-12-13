@@ -24,6 +24,13 @@ MIN_CRASHES = 3    # crashes of one program name in the slice
 MAX_BASE = 0       # ... and none before
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; probe.py on fault run 1 showed
 # 9 SIGSEGVs crashloop_c -> itself with code 1 in 20 s, none before).
+# Rule history:
+#   13-12-2026, calibration on the 419 new runs: signal_kill__controlled-java__default__fault__r1, r2, r3 fired: the
+#   JVM raises SIGSEGV for itself on purpose at every start (safepoint polls, implicit null checks) and handles it;
+#   there the JVM was being killed by SIGKILL from another process (blueprint 91). A program that other processes
+#   kill at least half as often as it "crashes" is not counted (MAX_KILLED_SHARE).
+MAX_KILLED_SHARE = 0.5
+FATAL = {"1", "2", "3", "9", "15"}
 CRASH = {"4": "SIGILL", "6": "SIGABRT", "7": "SIGBUS", "8": "SIGFPE", "11": "SIGSEGV"}
 LINE = re.compile(r'^\[[\d:.]+\] \([^)]*\) \S+ signal_generate: \{ cpu_id = \d+ \}, \{ pid = (\d+), tid = (\d+), '
                   r'procname = "([^"]*)".*?\{ sig = (\d+), errno = -?\d+, code = (-?\d+), comm = "([^"]*)", pid = (\d+)')
@@ -31,17 +38,22 @@ EXEC = re.compile(r'^\[[\d:.]+\] \([^)]*\) \S+ sched_process_exec: \{ cpu_id = \
 
 
 def read(lines):
-    crashes, kinds, execs = Counter(), Counter(), Counter()
+    crashes, kinds, execs, killed = Counter(), Counter(), Counter(), Counter()
     for line in lines:
         m = LINE.match(line)
         if m:
             spid, stid, sname, sig, code, tname, tpid = m.groups()
             if sig in CRASH and (tpid in (spid, stid) or int(code) > 0):
                 crashes[tname] += 1; kinds[(tname, CRASH[sig])] += 1
+            elif sig in FATAL and code in ("0", "-6") and spid != tpid and sname != tname:
+                killed[tname] += 1
             continue
         e = EXEC.match(line)
         if e:
             execs[e.group(1)] += 1
+    for t in list(crashes):
+        if killed[t] >= MAX_KILLED_SHARE * crashes[t]:
+            del crashes[t]
     return crashes, kinds, execs
 
 
@@ -67,12 +79,15 @@ def report(b, f, secs):
 
 def selftest():
     def sg(i, sig=11, code=1, spid=30, tpid=30):
-        return (f'[00:00:{i:09.6f}] (+0.0) h signal_generate: {{ cpu_id = 0 }}, {{ pid = {spid}, tid = {spid}, procname = "w" }}, '
+        sender = "w" if spid == tpid else "bash"
+        return (f'[00:00:{i:09.6f}] (+0.0) h signal_generate: {{ cpu_id = 0 }}, {{ pid = {spid}, tid = {spid}, procname = "{sender}" }}, '
                 f'{{ sig = {sig}, errno = 0, code = {code}, comm = "w", pid = {tpid}, group = 1, result = 0 }}')
     crash = [sg(i) for i in range(5)]
     kill = [sg(i, 9, 0, 20, 30) for i in range(5)]
+    jvm = [sg(i, 11, 1, 30, 30) for i in range(5)] + [sg(i, 9, 0, 20, 30) for i in range(5)]
     import io, contextlib
-    for f, want in ((crash, "A PROGRAM CRASHES ON ITS OWN FAULT"), ([], "NO CRASH LOOP"), (kill, "NO CRASH LOOP")):
+    for f, want in ((crash, "A PROGRAM CRASHES ON ITS OWN FAULT"), ([], "NO CRASH LOOP"), (kill, "NO CRASH LOOP"),
+                    (jvm, "NO CRASH LOOP")):
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
             report(read([]), read(f), 20)
