@@ -12,7 +12,9 @@
 # Usage:
 #   python3 sem_fail.py <baseline_slice.txt> <fault_slice.txt> <slice_seconds>
 #   python3 sem_fail.py --selftest
-#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_exit_(semget|semctl)'
+#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_exit_(semget|semctl)|sched_switch'
+#   (sched_switch names every process that ran, so a process that existed before but made none of the counted
+#   calls still counts as seen in the baseline; added 13-12-2026 after tools 82, 98 and 99 missed their own program)
 import re
 import sys
 from collections import Counter
