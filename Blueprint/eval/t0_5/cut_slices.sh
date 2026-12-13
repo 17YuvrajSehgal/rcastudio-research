@@ -11,9 +11,10 @@ S=/scratch/yuvraj17/stratatrace; REPO=$S/repo; W=${W:-$S/work/t05_slices}; JOBS=
 export BT2=$S/tools/bt21.sh W; mkdir -p $W
 # Events of the new tools (research-docs/docs/t0_5-firstlook.md): process life and scheduling, signals, the
 # system calls the problems change, memory-cgroup and direct reclaim, softirq and hrtimers, UDP drops, block I/O,
-# kprobes (kp_*). getpid is left out on purpose (4 M calls a run in slab_growth, no tool reads it).
+# kprobes (kp_*). Left out on purpose (no tool reads them): getpid (4 M a run in slab_growth) and mm_vmscan
+# shrink_slab and lru_isolate (4 M a run in oom_kill; the first cut made 3.3 GB per oom_kill run).
 SC='semget|semctl|semop|semtimedop|inotify_add_watch|inotify_rm_watch|inotify_init1|read|pread64|readv|write|pwrite64|writev|fsync|fdatasync|openat|open|creat|close|newfstatat|statx|newlstat|accept|accept4|connect|sendto|recvfrom|flock|fcntl|madvise|mmap|munmap|brk|mremap|ptrace|process_vm_readv|wait4|waitid|kill|tgkill|tkill|rt_sigqueueinfo|execve|clone|clone3|fork|vfork|exit|exit_group|clock_nanosleep|nanosleep|epoll_wait|epoll_pwait|futex|unlink|unlinkat|setitimer'
-export EV="syscall_(entry|exit)_($SC)\b|sched_(switch|waking|wakeup|wakeup_new|process_(fork|exit|exec|free|wait)|stat_runtime|migrate_task)|signal_(generate|deliver)|mm_vmscan_|irq_softirq_(entry|exit|raise)|timer_hrtimer_(start|expire_entry|expire_exit)|udp_fail_queue_rcv_skb|skb_kfree|block_(bio_queue|bio_complete|rq_issue|rq_complete)|kp_|net_dev_queue|net_if_rx\b|writeback_balance_dirty_pages"
+export EV="syscall_(entry|exit)_($SC)\b|sched_(switch|waking|wakeup|wakeup_new|process_(fork|exit|exec|free|wait)|stat_runtime|migrate_task)|signal_(generate|deliver)|mm_vmscan_(memcg_reclaim|direct_reclaim|lru_shrink_inactive|kswapd_wake)|irq_softirq_(entry|exit|raise)|timer_hrtimer_(start|expire_entry|expire_exit)|udp_fail_queue_rcv_skb|skb_kfree|block_(bio_queue|bio_complete|rq_issue|rq_complete)|kp_|net_dev_queue|net_if_rx\b|writeback_balance_dirty_pages"
 cut1() {
   local id=$1 R=$2 inj=$3 O=$W/$1
   [ -f $O/.done ] && return 0
