@@ -29,8 +29,11 @@ MAX_BASE_PEAK_SHARE = 0.2   # the busiest baseline second is at most this share 
 #   - c r3 and python r2, r3 missed: the bursts' tails (120, 24, 8 a second after each burst) raise the slice's median,
 #     so real stampedes peaked at x5-x9 the median: BURST_X 10 -> 3 (steady traffic peaks at about x1).
 #   - go r1-r3 missed: Go writes its backend requests with write(), not sendto(): write counted too.
+#   - the write change made crash_signal go r1-r3 fire on python3 printing a crash's traceback to stdout/stderr
+#     (writes to fd 1 and 2, bursts of 300/s): writes to fd 0-2 are not backend calls and are not counted.
 LINE = re.compile(r'^\[(\d\d):(\d\d):(\d\d)[\d.]*\] \([^)]*\) \S+ syscall_entry_(connect|sendto|write): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
+FD = re.compile(r'\{ fd = (\d+)')
 ANY = re.compile(r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
 
 
@@ -39,6 +42,10 @@ def read(lines):
     for line in lines:
         m = LINE.match(line)
         if m:
+            if m.group(4) == "write":
+                fd = FD.search(line)
+                if not fd or int(fd.group(1)) <= 2:      # stdout/stderr: printing, not a backend call
+                    continue
             sec = int(m.group(1)) * 3600 + int(m.group(2)) * 60 + int(m.group(3))
             per[m.group(5)][sec] += 1; names[m.group(5)] = m.group(6)
             continue
