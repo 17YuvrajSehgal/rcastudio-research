@@ -32,12 +32,20 @@ IDLE = {"futex", "epoll_wait", "epoll_pwait", "epoll_pwait2", "poll", "ppoll", "
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; on fault run 1 of each language
 # 4 worker threads hung in openat (FIFO) or wait4/waitid (child) for 30+ s; Java in read; Node's libuv pool threads
 # were born at the injection with 12-16 calls each, so the "working" test is per process, not per thread).
+# Rule history (13-12-2026, calibration on the 419 new runs):
+#   - stale_lock java r1-r3 fired: 4 client threads hung in read on their SOCKETS for 40 s, waiting for a server that
+#     was itself retrying a stale lock (a wait on a peer). A socket carries a conversation (the process writes to the
+#     same fd); a FIFO or pipe goes one way. A hung read/readv/pread64 on an fd the process also wrote to in the
+#     slice is not counted.
 LINE = re.compile(r'^\[(\d\d):(\d\d):([\d.]+)\] \([^)]*\) \S+ syscall_(entry|exit)_(\w+): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = (\d+), procname = "([^"]*)"')
+FD = re.compile(r'\{ fd = (\d+)')
+READS = {"read", "readv", "pread64"}
+WRITES = {"write", "writev", "pwrite64", "sendto", "sendmsg"}
 
 
 def read(lines):
-    last, pname, calls_at = {}, {}, defaultdict(list)
+    last, pname, calls_at, wrote = {}, {}, defaultdict(list), defaultdict(set)
     t_end, day, prev = 0.0, 0.0, 0.0
     for line in lines:
         m = LINE.match(line)
@@ -48,16 +56,21 @@ def read(lines):
             day += 86400; t += 86400
         prev = t_end = t
         kind, sc, pid, tid, name = m.group(4), m.group(5), m.group(6), m.group(7), m.group(8)
-        last[tid] = (kind, sc, t, pid); pname[pid] = name
+        fd = FD.search(line) if kind == "entry" and (sc in READS or sc in WRITES) else None
+        last[tid] = (kind, sc, t, pid, fd.group(1) if fd else None); pname[pid] = name
         if kind == "entry":
             calls_at[pid].append(t)
-    return last, pname, calls_at, t_end
+            if fd and sc in WRITES:
+                wrote[pid].add(fd.group(1))
+    return last, pname, calls_at, t_end, wrote
 
 
 def report(sl, secs):
-    last, pname, calls_at, t_end = sl
+    last, pname, calls_at, t_end, wrote = sl
     hung = defaultdict(list)
-    for tid, (kind, sc, t, pid) in last.items():
+    for tid, (kind, sc, t, pid, fd) in last.items():
+        if sc in READS and fd is not None and fd in wrote[pid]:
+            continue                                  # a conversation with a peer (socket), not a local object
         if kind == "entry" and sc not in IDLE and t_end - t >= MIN_HUNG_S:
             hung[(pid, sc)].append(t)
     rows = []
