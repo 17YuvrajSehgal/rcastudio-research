@@ -28,9 +28,19 @@ def verdict(b, f):
     return v[-1][9:] if v else "ERROR " + (p.stderr.strip().splitlines() or ["no output"])[-1]
 
 
+BASE_T = os.environ.get("BASE_T", W + "/{id}/base.txt")     # slice paths; {id} = run id (cut_long.sh folders)
+FAULT_T = os.environ.get("FAULT_T", W + "/{id}/fault.txt")
+ONE = os.environ.get("ONE")                                  # a tool that reads ONE long slice: <slice> <secs>
+ONE_SECS = os.environ.get("ONE_SECS", "60")
+
+
 def job(r):
-    d = f"{W}/{r['run_id']}"
-    b, f = f"{d}/base.txt", f"{d}/fault.txt"
+    if ONE:
+        v = subprocess.run(["python3", tool, FAULT_T.format(id=r["run_id"]), ONE_SECS], capture_output=True, text=True,
+                           timeout=1800)
+        out = [l for l in v.stdout.splitlines() if l.startswith("VERDICT")]
+        return [(r, "forward", out[-1][9:] if out else "ERROR " + (v.stderr.strip().splitlines() or ["no output"])[-1])]
+    b, f = BASE_T.format(id=r["run_id"]), FAULT_T.format(id=r["run_id"])
     if EV:   # grep is ~20x faster than the tools' Python parsing over the full slice
         tb, tf = f"{TMP}/cal_{os.getpid()}_{r['run_id']}_b.txt", f"{TMP}/cal_{os.getpid()}_{r['run_id']}_f.txt"
         for src, dst in ((b, tb), (f, tf)):
