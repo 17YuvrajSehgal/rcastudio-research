@@ -14,7 +14,7 @@
 # Usage:
 #   python3 mem_growth.py <baseline_slice.txt> <fault_slice.txt> <slice_seconds>
 #   python3 mem_growth.py --selftest
-#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_(entry|exit)_(mmap|munmap|brk)'
+#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch'
 import re
 import sys
 from collections import defaultdict
@@ -25,13 +25,26 @@ MAX_BASE_SHARE = 0.2     # net growth before is at most this share of the growth
                          # slices only if the baseline is inside the leak; the baseline here is before it)
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; fault run 1 showed the
 # program's net growth 0 -> 20 MB in 20 s in C, Go and Python, 0 in the healthy twin).
+MAX_RATE_MB_S = 5.0      # faster growth is a backlog or a runtime reserving its heap, not a slow leak
+MIN_STEADY = 4           # the growth shows in at least this many of the slice's 5 parts (steady, not one burst)
+# Rule history (13-12-2026, calibration on the 419 new runs):
+#   - all 9 own runs missed: the slice held only the memory calls, so the program (none before) was not 'seen in
+#     the baseline': sched_switch added to the slice (usage line), no bar changed.
+#   - poison_message go r1-r3 fired (the consumer's queue grew 142 MB in 20 s, 7 MB/s) and ptrace_attached java r1
+#     (the JVM mapped 585 MB at once): fast growth is not a slow leak: MAX_RATE_MB_S. oom_kill java r3 fired on
+#     systemd-journal mapping its journal FILE (12 MB): only anonymous memory counts now (fd -1 / MAP_ANONYMOUS),
+#     and the growth must be steady across the slice (MIN_STEADY).
 LINE = re.compile(r'syscall_(entry|exit)_(mmap|munmap|brk): \{ cpu_id = \d+ \}, \{ pid = (\d+), tid = (\d+), '
                   r'procname = "([^"]*)".*?\{ (.*) \}\s*$')
 ANY = re.compile(r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
 
 
+T = re.compile(r'^\[(\d\d):(\d\d):([\d.]+)\]')
+
+
 def read(lines):
     net, names, pend, brk0, brk1 = defaultdict(int), {}, {}, {}, {}
+    parts, t0 = defaultdict(lambda: [0] * 5), None
     for line in lines:
         m = LINE.search(line)
         if not m:
@@ -41,18 +54,26 @@ def read(lines):
             continue
         kind, sc, pid, tid, name, args = m.groups()
         names.setdefault(pid, name)
+        tm = T.match(line)
+        t = int(tm.group(1)) * 3600 + int(tm.group(2)) * 60 + float(tm.group(3)) if tm else 0.0
+        t0 = t if t0 is None else t0
+        k = min(4, max(0, int((t - t0) / 4)))          # which fifth of a 20 s slice
         a = dict(x.split(" = ", 1) for x in args.split(", ") if " = " in x)
         try:
             if sc == "mmap" and kind == "entry":
-                pend[tid] = int(a.get("len", "0"), 0)
+                anon = a.get("fd", "-1") == "-1" or int(a.get("flags", "0"), 0) & 0x20
+                pend[tid] = int(a.get("len", "0"), 0) if anon else 0
             elif sc == "mmap" and kind == "exit" and tid in pend:
                 ln = pend.pop(tid)
                 if not a.get("ret", "-1").startswith("-"):
-                    net[pid] += ln
+                    net[pid] += ln; parts[pid][k] += ln
             elif sc == "munmap" and kind == "entry":
-                net[pid] -= int(a.get("len", "0"), 0)
+                ln = int(a.get("len", "0"), 0)
+                net[pid] -= ln; parts[pid][k] -= ln
             elif sc == "brk" and kind == "exit":
                 v = int(a.get("ret", "0"), 0)
+                if pid in brk1 and abs(v - brk1[pid]) < 2**34:
+                    parts[pid][k] += v - brk1[pid]
                 brk0.setdefault(pid, v); brk1[pid] = v
         except ValueError:
             continue
@@ -60,26 +81,30 @@ def read(lines):
         d = brk1[p] - brk0[p]
         if abs(d) < 2**34:          # a new program image (exec) moves the break: not growth
             net[p] += d
-    return net, names
+    steady = {p: sum(1 for x in v if x > 0) for p, v in parts.items()}
+    return net, names, steady
 
 
 def report(b, f, secs):
-    bnet, bnames = b
-    fnet, fnames = f
+    bnet, bnames, _ = b
+    fnet, fnames, fsteady = f
     mb = 2**20
-    rows = sorted(((v / mb, p, fnames.get(p, "?"), bnet.get(p, 0) / mb) for p, v in fnet.items() if p in bnames), reverse=True)
-    print(f"{'pid':>8} {'process':16} {'net growth MB':>13} {'before MB':>9}")
-    for g, p, name, bg in rows[:8]:
-        print(f"{p:>8} {name[:16]:16} {g:>13.1f} {bg:>9.1f}")
-    hit = [r for r in rows if r[0] >= MIN_GROWTH_MB and r[0] / secs >= MIN_RATE_MB_S and r[3] <= MAX_BASE_SHARE * r[0]]
+    rows = sorted(((v / mb, p, fnames.get(p, "?"), bnet.get(p, 0) / mb, fsteady.get(p, 0)) for p, v in fnet.items()
+                   if p in bnames), reverse=True)
+    print(f"{'pid':>8} {'process':16} {'net growth MB':>13} {'before MB':>9} {'parts growing':>13}")
+    for g, p, name, bg, st in rows[:8]:
+        print(f"{p:>8} {name[:16]:16} {g:>13.1f} {bg:>9.1f} {st:>11}/5")
+    hit = [r for r in rows if r[0] >= MIN_GROWTH_MB and MIN_RATE_MB_S <= r[0] / secs <= MAX_RATE_MB_S
+           and r[3] <= MAX_BASE_SHARE * r[0] and r[4] >= MIN_STEADY]
     if hit:
-        g, p, name, bg = hit[0]
+        g, p, name, bg, st = hit[0]
         print(f"VERDICT: A PROCESS KEEPS TAKING MEMORY AND NEVER RETURNS IT: {name} (pid {p}) grew by {g:.1f} MB in {secs:g} s "
-              f"({g / secs:.2f} MB a second) of mappings it did not give back ({bg:.1f} MB before)")
+              f"({g / secs:.2f} MB a second, in {st} of 5 parts) of anonymous memory it did not give back ({bg:.1f} MB before)")
     elif rows:
-        g, p, name, bg = rows[0]
-        print(f"VERDICT: NO STEADY MEMORY GROWTH (most: {name} (pid {p}) {g:.1f} MB, {bg:.1f} MB before; the bars are "
-              f"{MIN_GROWTH_MB:g} MB and {MIN_RATE_MB_S:g} MB/s, at most {MAX_BASE_SHARE:.0%} of that before)")
+        g, p, name, bg, st = rows[0]
+        print(f"VERDICT: NO STEADY MEMORY GROWTH (most: {name} (pid {p}) {g:.1f} MB in {st} of 5 parts, {bg:.1f} MB before; the "
+              f"bars are {MIN_GROWTH_MB:g} MB, {MIN_RATE_MB_S:g}-{MAX_RATE_MB_S:g} MB/s, {MIN_STEADY} of 5 parts, at most "
+              f"{MAX_BASE_SHARE:.0%} of that before)")
     else:
         print("VERDICT: NO STEADY MEMORY GROWTH (no process seen in the baseline mapped memory)")
 

@@ -8,24 +8,28 @@
 # common expiry, a periodic flush), the backend sees repeated bursts and the answer times rise inside each one.
 #
 # Per process seen in the baseline:
-#   backend calls   connect + sendto + write-to-socket calls per second (sendto and connect are counted), in both slices
+#   backend calls   connect + sendto + write calls per second, in both slices
 #   bursts          seconds of the suspect slice with at least MIN_BURST calls and at least BURST_X times the median
 #
 # Usage:
 #   python3 call_bursts.py <baseline_slice.txt> <fault_slice.txt> <slice_seconds>
 #   python3 call_bursts.py --selftest
-#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_entry_(connect|sendto)'
+#   both slices: extract_slice.sh TRACE DAY HH:MM:SS 20 out.txt 'syscall_entry_(connect|sendto|write)|sched_switch'
 import re
 import sys
 from collections import Counter, defaultdict
 
 MIN_BURST = 100     # calls in one second to count it as a burst
-BURST_X = 10.0      # ... and at least this many times the process's median per-second rate in the slice
+BURST_X = 3.0       # ... and at least this many times the process's median per-second rate in the slice
 MIN_BURSTS = 3      # bursts in the slice (repeated, not one cold start)
 MAX_BASE_PEAK_SHARE = 0.2   # the busiest baseline second is at most this share of the slice's biggest burst
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; fault run 1 showed the
 # program's backend calls per second 358 124 24 8 360 120 32 6 ... in the slice, none before).
-LINE = re.compile(r'^\[(\d\d):(\d\d):(\d\d)[\d.]*\] \([^)]*\) \S+ syscall_entry_(connect|sendto): \{ cpu_id = \d+ \}, '
+# Rule history (13-12-2026, calibration on the 419 new runs):
+#   - c r3 and python r2, r3 missed: the bursts' tails (120, 24, 8 a second after each burst) raise the slice's median,
+#     so real stampedes peaked at x5-x9 the median: BURST_X 10 -> 3 (steady traffic peaks at about x1).
+#   - go r1-r3 missed: Go writes its backend requests with write(), not sendto(): write counted too.
+LINE = re.compile(r'^\[(\d\d):(\d\d):(\d\d)[\d.]*\] \([^)]*\) \S+ syscall_entry_(connect|sendto|write): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
 ANY = re.compile(r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
 
