@@ -1,0 +1,84 @@
+<!-- Generated from blueprint.yaml by Blueprint/agent/bp_render.py. Edit the yaml, not this file. -->
+# Blueprint: a memory allocator hands freed memory back to the kernel after nearly every request (trim storm)
+
+| | |
+|---|---|
+| Problem class | Memory (allocator) |
+| Root cause this blueprint confirms or rejects | The allocator returns freed memory at once (glibc M_TRIM_THRESHOLD 0, a small M_MMAP_THRESHOLD, or an eager runtime): madvise or munmap after each free, and the next request faults the pages in again. |
+| Evidence | An LTTng kernel trace only |
+| Not used | Logs, metrics, spans, source code |
+
+**When to use this.** A program's system CPU and page faults are high for its work, its memory stays flat, and nothing else changed.
+
+**Status.** Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and on the other new v4 runs (0 of 411 fired). Not run by an agent yet.
+
+## Part 1. Background
+
+`trim_rate.py` counts, per process seen in the baseline, madvise and munmap calls now and before, and the share from its 4 busiest threads.
+
+Problems that look similar:
+
+- Thread churn (a thread per request): each finished thread's stack is returned, from thousands of threads, not a few.
+- Memory pressure (blueprints 67, 83): the kernel reclaims, the program does not hand memory back itself.
+
+## Part 2. What you need
+
+| Script | What it does | Usage |
+|---|---|---|
+| `idx_summary.py` | Date, span, health | `idx_summary.py <trace_dir> [--rate SECONDS]` |
+| `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
+| `trim_rate.py` | Per process, madvise and munmap calls now and before; the verdict | `trim_rate.py <baseline_slice> <fault_slice> <secs>` |
+
+`EV='syscall_entry_(madvise|munmap|brk)|sched_switch'`
+
+## Part 3. Procedure
+
+The commands are suggestions that worked on the labelled runs. Change them when the trace needs it.
+
+### Step 1. Know the date, when the trace starts and ends, and whether it is healthy. (`check_trace`)
+
+```
+idx_summary.py $TRACE
+```
+
+Read from the output: `day`, `trace_start`, `trace_end`, `duration_s`, `lost_events`. Next: `orient`.
+
+### Step 2. Pick a suspect time and a baseline time, 20 s each. (`orient`)
+
+```
+idx_summary.py $TRACE --rate 10
+```
+
+The last table is the trace data written per 10 s. If you were given a suspect time, take a slice that starts 30 s after it. The baseline slice is the same length, 40 s before the suspect time, with the same traffic. Both must lie inside the trace.
+
+Write down: `fault_time` (start of the suspect slice, HH:MM:SS), `base_time` (start of the baseline slice, HH:MM:SS).
+
+| The step ends with | When | Verdict line | Then |
+|---|---|---|---|
+| `times_chosen` | both times are chosen |  | go to `measure` |
+
+### Step 3. Run the tool on the slices. (`measure`)
+
+```
+extract_slice.sh $TRACE <day> <base_time> 20 $WORK/b.txt $EV
+extract_slice.sh $TRACE <day> <fault_time> 20 $WORK/f.txt $EV
+trim_rate.py $WORK/b.txt $WORK/f.txt 20
+```
+
+One table and one VERDICT line. A process that only appeared in the suspect slice is not counted.
+
+| The step ends with | When | Verdict line | Then |
+|---|---|---|---|
+| `yes` | the tool reads MEMORY IS HANDED BACK ON EVERY REQUEST | `VERDICT: MEMORY IS HANDED BACK ON EVERY REQUEST ...` | go to `report` Root cause **confirmed** (`trim_storm`). |
+| `no` | the tool reads NO TRIM STORM | `VERDICT: NO TRIM STORM ...` | **Stop.** No sign of this fault in the slices. Not this fault. Root cause **rejected**. |
+
+### Report
+
+fault_type: trim_storm. Copy the VERDICT line. Fix: Raise the allocator's trim and mmap thresholds (glibc mallopt or MALLOC_TRIM_THRESHOLD_, MALLOC_MMAP_THRESHOLD_); keep and reuse request buffers.
+
+## Part 4. Measured, and limits
+
+- Per-run lines: `RESULTS.md` next to this file.
+- **Own runs: 6 of 6** (c 3/3, python 3/3); healthy twins 0 of 2 fired; reversed 0 of 8 fired.
+- **On the other new v4 runs:** 0 of 411 fired.
+- The bars and every later change are in the tool's header, with the reason.

@@ -1,0 +1,107 @@
+# Blueprint 78 as a structure (13-12-2026, T0.5). The source of BLUEPRINT.md (bp_render.py) and of the agent's steps.
+
+id: stale_lock
+fault_type: stale_lock
+title: a lock file is left behind, so every taker keeps failing to create it (stale lock)
+problem_class: Locks (file)
+confirms: A lock is taken by creating a file with O_CREAT|O_EXCL; its holder ended without removing it, so every later create
+  fails with EEXIST and the takers wait or give up although no one holds it.
+evidence: An LTTng kernel trace only
+not_used: Logs, metrics, spans, source code
+when_to_use: Jobs or workers wait for a lock forever, or report 'lock held', although the process that took it is gone.
+status: 'Calibrated on its own v4 runs (12 of 15 found: c 3/3, go 3/3, java 3/3, node 0/3, python 3/3; healthy twins 0 of
+  5 fired) and on the other new v4 runs (0 of 399 fired). Node misses all 3: Ubuntu''s libuv sends Node''s file operations
+  through io_uring and the kernel profile has no io_uring events, so the failing creates are not in the trace (a data limit,
+  not a bar). Not run by an agent yet.'
+background: '`lock_exists.py` counts, per process seen in the baseline, create calls (openat, open, creat, mkdir) failing
+  with EEXIST (-17), now and before.
+
+  '
+lookalikes: 'A mutex held too long or never released (blueprints 14, 25): the wait is in futex or flock, with a holder alive.
+
+  A file lock held too long (blueprint 85): flock calls wait, they do not fail.
+
+  '
+tools:
+  idx_summary.py:
+    does: Date, span, health
+    usage: idx_summary.py <trace_dir> [--rate SECONDS]
+  extract_slice.sh:
+    does: Cuts one slice with the events you name
+    usage: extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'
+  lock_exists.py:
+    does: Per process, create calls failing with EEXIST now and before; the verdict
+    usage: lock_exists.py <baseline_slice> <fault_slice> <secs>
+vars:
+  EV: syscall_exit_(openat|open|creat|mkdir|mkdirat)
+facts:
+  day: trace date, YYYY-MM-DD (UTC)
+  trace_start: first packet time, HH:MM:SS
+  trace_end: last packet time, HH:MM:SS
+  fault_time: start of the suspect slice, HH:MM:SS
+  base_time: start of the baseline slice, HH:MM:SS
+start: check_trace
+steps:
+  check_trace:
+    kind: fixed
+    goal: Know the date, when the trace starts and ends, and whether it is healthy.
+    run:
+    - - idx_summary.py
+      - $TRACE
+    extract:
+      day: ^date \(UTC\)\s*:\s*(\S+)
+      trace_start: ^trace start\s*:\s*(\d\d:\d\d:\d\d)
+      trace_end: ^trace end\s*:\s*(\d\d:\d\d:\d\d)
+      duration_s: ^duration\s*:\s*([\d.]+)
+      lost_events: ^lost events\s*:\s*(.+)$
+    next: orient
+  orient:
+    kind: guided
+    goal: Pick a suspect time and a baseline time, 20 s each.
+    suggested:
+    - idx_summary.py $TRACE --rate 10
+    read: 'The last table is the trace data written per 10 s. If you were given a suspect time, take a slice that starts 30
+      s after it. The baseline slice is the same length, 40 s before the suspect time, with the same traffic. Both must lie
+      inside the trace.
+
+      '
+    sets:
+    - fault_time
+    - base_time
+    budget: 3
+    outcomes:
+      times_chosen:
+        when: both times are chosen
+        next: measure
+  measure:
+    kind: guided
+    goal: Run the tool on the slices.
+    suggested:
+    - extract_slice.sh $TRACE <day> <base_time> 20 $WORK/b.txt $EV
+    - extract_slice.sh $TRACE <day> <fault_time> 20 $WORK/f.txt $EV
+    - lock_exists.py $WORK/b.txt $WORK/f.txt 20
+    read: 'One table and one VERDICT line. A process that only appeared in the suspect slice is not counted.
+
+      '
+    sets: []
+    budget: 5
+    outcomes:
+      'yes':
+        when: the tool reads A LOCK FILE IS ALREADY THERE
+        line: 'VERDICT: A LOCK FILE IS ALREADY THERE'
+        verdict: confirmed
+        fault_type: stale_lock
+        next: report
+      'no':
+        when: the tool reads NO STALE LOCK
+        line: 'VERDICT: NO STALE LOCK'
+        stop: No sign of this fault in the slices. Not this fault.
+report: 'fault_type: stale_lock. Copy the VERDICT line. Fix: Remove the stale lock file after checking no process holds it;
+  make the lock carry the holder''s pid and check it, or use flock (freed when the holder dies).
+
+  '
+measured:
+- 'Per-run lines: `RESULTS.md` next to this file.'
+- '**Own runs: 12 of 15** (c 3/3, go 3/3, java 3/3, node 0/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
+- '**On the other new v4 runs:** 0 of 399 fired.'
+- The bars and every later change are in the tool's header, with the reason.

@@ -1,0 +1,105 @@
+# Blueprint 96 as a structure (13-12-2026, T0.5). The source of BLUEPRINT.md (bp_render.py) and of the agent's steps.
+
+id: poison_message
+fault_type: poison_message
+title: a consumer is stuck on one bad message, failing and retrying it without end (poison message)
+problem_class: Dependencies (queue)
+confirms: One queue item always fails; it is put back at the head and taken again at once, so the consumer repeats the same
+  failure and the queue behind it waits.
+evidence: An LTTng kernel trace only
+not_used: Logs, metrics, spans, source code
+when_to_use: A queue stops draining; the consumer is busy and logs the same error again and again.
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
+  new v4 runs (0 of 407 fired). Not run by an agent yet.'
+background: '`repeat_error.py` counts, per thread of a process seen in the baseline, write calls now and the process''s before,
+  and the share of the same size (the same line).
+
+  '
+lookalikes: 'A slow consumer (blueprint 64): the consumer works slowly but on new items, no repeated line.
+
+  A retry storm (blueprint 61): retries go to a remote service.
+
+  '
+tools:
+  idx_summary.py:
+    does: Date, span, health
+    usage: idx_summary.py <trace_dir> [--rate SECONDS]
+  extract_slice.sh:
+    does: Cuts one slice with the events you name
+    usage: extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'
+  repeat_error.py:
+    does: Per thread, writes now and before and the share of the same size; the verdict
+    usage: repeat_error.py <baseline_slice> <fault_slice> <secs>
+vars:
+  EV: syscall_entry_write|sched_switch
+facts:
+  day: trace date, YYYY-MM-DD (UTC)
+  trace_start: first packet time, HH:MM:SS
+  trace_end: last packet time, HH:MM:SS
+  fault_time: start of the suspect slice, HH:MM:SS
+  base_time: start of the baseline slice, HH:MM:SS
+start: check_trace
+steps:
+  check_trace:
+    kind: fixed
+    goal: Know the date, when the trace starts and ends, and whether it is healthy.
+    run:
+    - - idx_summary.py
+      - $TRACE
+    extract:
+      day: ^date \(UTC\)\s*:\s*(\S+)
+      trace_start: ^trace start\s*:\s*(\d\d:\d\d:\d\d)
+      trace_end: ^trace end\s*:\s*(\d\d:\d\d:\d\d)
+      duration_s: ^duration\s*:\s*([\d.]+)
+      lost_events: ^lost events\s*:\s*(.+)$
+    next: orient
+  orient:
+    kind: guided
+    goal: Pick a suspect time and a baseline time, 20 s each.
+    suggested:
+    - idx_summary.py $TRACE --rate 10
+    read: 'The last table is the trace data written per 10 s. If you were given a suspect time, take a slice that starts 30
+      s after it. The baseline slice is the same length, 40 s before the suspect time, with the same traffic. Both must lie
+      inside the trace.
+
+      '
+    sets:
+    - fault_time
+    - base_time
+    budget: 3
+    outcomes:
+      times_chosen:
+        when: both times are chosen
+        next: measure
+  measure:
+    kind: guided
+    goal: Run the tool on the slices.
+    suggested:
+    - extract_slice.sh $TRACE <day> <base_time> 20 $WORK/b.txt $EV
+    - extract_slice.sh $TRACE <day> <fault_time> 20 $WORK/f.txt $EV
+    - repeat_error.py $WORK/b.txt $WORK/f.txt 20
+    read: 'One table and one VERDICT line. A process that only appeared in the suspect slice is not counted.
+
+      '
+    sets: []
+    budget: 5
+    outcomes:
+      'yes':
+        when: the tool reads A CONSUMER REPEATS THE SAME FAILURE
+        line: 'VERDICT: A CONSUMER REPEATS THE SAME FAILURE'
+        verdict: confirmed
+        fault_type: poison_message
+        next: report
+      'no':
+        when: the tool reads NO REPEATED FAILURE
+        line: 'VERDICT: NO REPEATED FAILURE'
+        stop: No sign of this fault in the slices. Not this fault.
+report: 'fault_type: poison_message. Copy the VERDICT line. Fix: Move the failing item to a dead-letter queue after a few
+  tries; fix the input or the bug it hits.
+
+  '
+measured:
+- 'Per-run lines: `RESULTS.md` next to this file.'
+- '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
+- '**On the other new v4 runs:** 0 of 407 fired.'
+- The bars and every later change are in the tool's header, with the reason.

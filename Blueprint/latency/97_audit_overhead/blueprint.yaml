@@ -1,0 +1,106 @@
+# Blueprint 97 as a structure (13-12-2026, T0.5). The source of BLUEPRINT.md (bp_render.py) and of the agent's steps.
+
+id: audit_overhead
+fault_type: audit_overhead
+title: an audit rule logs a large share of all system calls (audit overhead)
+problem_class: Observability side effects
+confirms: A broad audit rule (all calls of a user, every file access) makes the kernel build a record for each match; kauditd
+  and auditd become some of the busiest threads and every matched call costs more.
+evidence: An LTTng kernel trace only
+not_used: Logs, metrics, spans, source code
+when_to_use: The host's system CPU rises and many programs get a little slower; audit logs grow fast.
+status: 'Calibrated on its own v4 runs (14 of 15 found: c 2/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of
+  5 fired) and on the other new v4 runs (0 of 399 fired). C fault run 3 has no readable suspect slice: the trace reader stops
+  7 s after the injection on a corrupt record (no event record class with ID 65533), at the heaviest audit load; a data defect
+  of that run. Not run by an agent yet.'
+background: '`audit_load.py` counts events and CPU time of the audit threads (kauditd, auditd), now and before.
+
+  '
+lookalikes: 'A tracer attached with ptrace (blueprint 81): one program is stopped at each call by a tracer process.
+
+  A CPU limit or noisy neighbour (blueprints 1, 2): CPU is taken, not added to each call.
+
+  '
+tools:
+  idx_summary.py:
+    does: Date, span, health
+    usage: idx_summary.py <trace_dir> [--rate SECONDS]
+  extract_slice.sh:
+    does: Cuts one slice with the events you name
+    usage: extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'
+  audit_load.py:
+    does: Events and CPU of kauditd and auditd now and before; the verdict
+    usage: audit_load.py <baseline_slice> <fault_slice> <secs>
+vars:
+  EV: sched_switch|sched_stat_runtime|syscall_entry_(read|recvfrom|write)
+facts:
+  day: trace date, YYYY-MM-DD (UTC)
+  trace_start: first packet time, HH:MM:SS
+  trace_end: last packet time, HH:MM:SS
+  fault_time: start of the suspect slice, HH:MM:SS
+  base_time: start of the baseline slice, HH:MM:SS
+start: check_trace
+steps:
+  check_trace:
+    kind: fixed
+    goal: Know the date, when the trace starts and ends, and whether it is healthy.
+    run:
+    - - idx_summary.py
+      - $TRACE
+    extract:
+      day: ^date \(UTC\)\s*:\s*(\S+)
+      trace_start: ^trace start\s*:\s*(\d\d:\d\d:\d\d)
+      trace_end: ^trace end\s*:\s*(\d\d:\d\d:\d\d)
+      duration_s: ^duration\s*:\s*([\d.]+)
+      lost_events: ^lost events\s*:\s*(.+)$
+    next: orient
+  orient:
+    kind: guided
+    goal: Pick a suspect time and a baseline time, 20 s each.
+    suggested:
+    - idx_summary.py $TRACE --rate 10
+    read: 'The last table is the trace data written per 10 s. If you were given a suspect time, take a slice that starts 30
+      s after it. The baseline slice is the same length, 40 s before the suspect time, with the same traffic. Both must lie
+      inside the trace.
+
+      '
+    sets:
+    - fault_time
+    - base_time
+    budget: 3
+    outcomes:
+      times_chosen:
+        when: both times are chosen
+        next: measure
+  measure:
+    kind: guided
+    goal: Run the tool on the slices.
+    suggested:
+    - extract_slice.sh $TRACE <day> <base_time> 20 $WORK/b.txt $EV
+    - extract_slice.sh $TRACE <day> <fault_time> 20 $WORK/f.txt $EV
+    - audit_load.py $WORK/b.txt $WORK/f.txt 20
+    read: 'One table and one VERDICT line. A process that only appeared in the suspect slice is not counted.
+
+      '
+    sets: []
+    budget: 5
+    outcomes:
+      'yes':
+        when: the tool reads THE AUDIT SYSTEM LOGS A LARGE SHARE OF ALL CALLS
+        line: 'VERDICT: THE AUDIT SYSTEM LOGS A LARGE SHARE OF ALL CALLS'
+        verdict: confirmed
+        fault_type: audit_overhead
+        next: report
+      'no':
+        when: the tool reads NO AUDIT LOAD
+        line: 'VERDICT: NO AUDIT LOAD'
+        stop: No sign of this fault in the slices. Not this fault.
+report: 'fault_type: audit_overhead. Copy the VERDICT line. Fix: Narrow the audit rule (auditctl -l, remove ''-S all'' or
+  wide rules); exclude busy users or paths.
+
+  '
+measured:
+- 'Per-run lines: `RESULTS.md` next to this file.'
+- '**Own runs: 14 of 15** (c 2/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
+- '**On the other new v4 runs:** 0 of 399 fired.'
+- The bars and every later change are in the tool's header, with the reason.
