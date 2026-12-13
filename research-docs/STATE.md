@@ -5,11 +5,10 @@
 - **Gates passed:** G1 by Yuvraj Sehgal on 2026-12-10, G2 by Yuvraj Sehgal on 2026-12-11
 - **Next gate:** G3 for each task; stage 3 ends when all 26 tasks are done
 - **Plan:** version 5, locked
-- **Tasks:** 2 of 26 done
+- **Tasks:** 3 of 26 done
 - **Active task:** T0.3: Blueprint authoring agent
 - **Task scope:** Blueprint/authoring/*, Blueprint/eval/t0_3/*
-- **Side task:** T0.8: More problem families to reach about 100 blueprints (15 synthetic + 9 kernel-level) (scope: dataset/preparation/*, dataset/catalog/*, Blueprint/latency/CANDIDATE-PROBLEMS.md, Blueprint/eval/t0_8/*)
-- **Next step:** Start T0.3 (authoring agent) as the main task and T0.8 (24 more families) as the side task. Ask the owner before stopping the VMs or deleting the VM copies of batch 5.
+- **Next step:** T0.3 (authoring agent): sandbox for model-written tools, RESULTS.md writer, validate_one.sh into git, expert-time logging; then T0.5 blueprints for the 25 new problems
 - **Open questions:** 0 blocking, 5 other (see research-docs/QUESTIONS.md)
 - **Papers:** 169 registered: 160 read, 8 downloaded and not read yet, 0 candidates, 0 waiting for manual download, 1 unreadable, 0 unavailable
 - **Papers waiting for you to download:** 0 (see research-docs/literature/MISSING.md)
