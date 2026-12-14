@@ -48,6 +48,15 @@ full_cut() {   # no index/ (v4 runs): babeltrace over the full trace, trimmed to
 one() {
   local id=$1 R=$2 A=$3
   local O=$W/out/$id; [ -f $O/.done ] && return
+  # A lock per run (mkdir is atomic on the shared file system): two sweeps (login node + a SLURM job) never work
+  # on the same run. A lock older than STALE_MIN minutes without .done was left by a killed sweep (time limit):
+  # it is taken over, so a stopped job loses only its unfinished runs and the next submission redoes them.
+  local K=$W/lock/$id
+  if ! mkdir $K 2> /dev/null; then
+    [ -n "$(find $K -maxdepth 0 -mmin +${STALE_MIN:-45} 2> /dev/null)" ] || return 0
+    rm -rf $K; mkdir $K 2> /dev/null || return 0
+  fi
+  [ -f $O/.done ] && { rmdir $K; return; }
   rm -rf $O; mkdir -p $O
   local CTF; CTF=$(dirname $(find $R/kernel -name metadata 2>/dev/null | head -1))
   [ -d "$CTF" ] || { echo "NO KERNEL TRACE" > $O/FAILED; touch $O/.done; return; }
@@ -70,15 +79,18 @@ one() {
     nice -n 19 python3 $L/$tool $T/tb $T/tf 20 > $O/$bp.out 2>&1
   done <<< "$TOOLS"
   nice -n 19 python3 $L/94_stuck_call/tools/stuck_calls.py $T/l 60 > $O/94.out 2>&1
-  echo "$A" > $O/injection_utc; rm -rf $T; touch $O/.done
+  echo "$A" > $O/injection_utc; rm -rf $T; touch $O/.done; rmdir $K 2> /dev/null
 }
-export -f one full_cut; export W L X EV ELONG TOOLS BT2
+export -f one full_cut; export W L X EV ELONG TOOLS BT2 STALE_MIN
 python3 - "$REPO/dataset/catalog/runs.csv" "$S/dataset" > $W/runs.tsv <<'PY'
 import csv, sys, os
 for r in csv.DictReader(open(sys.argv[1])):
     print(r["run_id"], os.path.join(sys.argv[2], r["path"]), r["injection_start_utc"] if r["mode"] != "normal" else "", sep="\t")
 PY
 if [ -n "${PILOT:-}" ]; then grep -P "^$PILOT\t" $W/runs.tsv | while IFS=$'\t' read -r id R A; do time one "$id" "$R" "$A"; done; exit; fi
-echo "runs: $(wc -l < $W/runs.tsv), $JOBS at once, start $(date -u +%H:%M)"
-xargs -a $W/runs.tsv -P $JOBS -d '\n' -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r id R A <<< "{}"; one "$id" "$R" "$A"'
+mkdir -p $W/lock
+# REVERSE=1 (the SLURM job): take the list from the end, so a second sweep running from the start meets it in the middle
+LIST=$W/runs.tsv; [ -n "${REVERSE:-}" ] && { tac $W/runs.tsv > $W/runs_rev.tsv; LIST=$W/runs_rev.tsv; }
+echo "runs: $(wc -l < $LIST), done before: $(ls $W/out/*/.done 2> /dev/null | wc -l), $JOBS at once, reverse=${REVERSE:-0}, start $(date -u +%H:%M)"
+xargs -a $LIST -P $JOBS -d '\n' -I{} bash -c 'IFS=$'"'"'\t'"'"' read -r id R A <<< "{}"; one "$id" "$R" "$A"'
 echo "SWEEP DONE $(date -u +%H:%M): $(ls $W/out/*/.done | wc -l) of $(wc -l < $W/runs.tsv); failed slices: $(ls $W/out/*/FAILED 2>/dev/null | wc -l)"
