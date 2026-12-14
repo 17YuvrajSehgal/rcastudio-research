@@ -11,19 +11,22 @@ None.
 
 - **Q-001** (needs: owner; asked 2026-12-10 by claude)
   Which venue(s) do the papers target?
-  _Deferred. Default for now:_ Not decided. Likely several papers and venues: top journals (Transactions) and top conferences (FSE industry track, ICSE next year). Not MSR.
+  _Deferred. Default for now:_ Not decided. Likely several papers and venues: top journals (Transactions) and top conferences (FSE industry track, ICSE next year). Not MSR.  
+  GitHub issue #5
 - **Q-010** (needs: owner; asked 2026-12-10 by claude)
   code_serial_awaits is injected as a 40 ms busy-wait (an event-loop block), not as true serialized awaits. Relabel it, describe it as a blocking variant, or re-collect it with a real await-in-loop fault?
   _Why it matters:_ Affects problem labels in the dataset and any result on code_serial_awaits (blueprint 17 fires 5/5 on it).
   _What was found:_ inject_defects.py lines 335-339: 'while (Date.now() < _t) {}' for 40 ms; DrAsync (ICSE'22) defines await-in-loop as the loop idling while I/O happens one call at a time.
   _Where it comes from:_ [dataset/preparation/microservice-lttng-data-collection-scripts/faults/code-defects/inject_defects.py](../dataset/preparation/microservice-lttng-data-collection-scripts/faults/code-defects/inject_defects.py); [research-docs/notes/drasync-2022.md](notes/drasync-2022.md); [Blueprint/latency/17_event_loop_block/RESULTS.md](../Blueprint/latency/17_event_loop_block/RESULTS.md)
-  _Deferred. Default for now:_ Keep the runs; in the paper describe code_serial_awaits as a blocking variant of event_loop_block and do not claim it as a serialized-await problem. Log it in CAMPAIGN-ISSUES.md.
+  _Deferred. Default for now:_ Keep the runs; in the paper describe code_serial_awaits as a blocking variant of event_loop_block and do not claim it as a serialized-await problem. Log it in CAMPAIGN-ISSUES.md.  
+  GitHub issue #6
 - **Q-017** (needs: owner; asked 2026-12-10 by claude)
   T0.1 recipe designs: accept the proposals for the 3 duplicate candidates (A6, C6, E2), E14 as a negative control, and A7/H5 recorded as blocked?
   _Why it matters:_ Decides which of the 15 families are really collected in T0.1 and how.
   _What was found:_ A6 as written is the same recipe as v4 cpu_starvation; C6 repeats slow_device or fsync_storm; E2 repeats retry_storm. All 15 fit the v4 controlled tier. A7 needs a CPU frequency driver that a GCP VM normally lacks; H5 corrupts the run's own timestamps.
   _Where it comes from:_ [research-docs/docs/t0_1-recipe-designs.md](docs/t0_1-recipe-designs.md); [dataset/preparation/v4/README.md](../dataset/preparation/v4/README.md); [Blueprint/latency/CANDIDATE-PROBLEMS.md](../Blueprint/latency/CANDIDATE-PROBLEMS.md)
-  _Deferred. Default for now:_ Follow the proposals in research-docs/docs/t0_1-recipe-designs.md: A6 redesigned as timer slack, C6 as a slow log volume, E2 as a no-retry short timeout, E14 kept as a negative control, A7 and H5 recorded as blocked if the checks confirm it.
+  _Deferred. Default for now:_ Follow the proposals in research-docs/docs/t0_1-recipe-designs.md: A6 redesigned as timer slack, C6 as a slow log volume, E2 as a no-retry short timeout, E14 kept as a negative control, A7 and H5 recorded as blocked if the checks confirm it.  
+  GitHub issue #7
 - **Q-020** (needs: owner; asked 2026-12-10 by claude)
   Ticket mining follow-up: mine the 12,019 tickets the keyword filter dropped, and what to do with the 236 records still blocked by the leak check?
   _Why it matters:_ Decides whether more GPU time goes into this ticket set, and how complete the coverage number for the paper can be.
@@ -34,14 +37,30 @@ None.
   - option **C**: owner runs --review on Trillium and allows harmless words, then --recheck
   - option **D**: leave both as they are
   _Recommendation:_ B now (cheap), A only if product-team tickets are expected among the dropped ones.
-  _Deferred. Default for now:_ Do not mine the dropped tickets and leave the 236 blocked records on Trillium, until the owner has looked at the 384 shareable records.
+  _Deferred. Default for now:_ Do not mine the dropped tickets and leave the 236 blocked records on Trillium, until the owner has looked at the 384 shareable records.  
+  GitHub issue #8
 - **Q-032** (needs: anyone; asked 2026-12-12 by claude)
   B6 cold_start: try the registered design (the crash_loop supervisor restarts a Java/Node/Python worker once under load), or leave B6 out of the 100?
   _Why it matters:_ T0.8 review (13-12-2026). The design I tried (the program re-executes itself) gave no cold-start signal in C, Go or Python and dropped Java and Node, the languages the prediction is about. The registered design needs about half a day of recipe work plus a fresh GCP VM (the GCP project now reports billing off). B6 is the only candidate that could add a spare blueprint above 100.
-  _Deferred. Default for now:_ B6 stays out: recorded as not tested in its registered form; the count stays at most 100 with no spare
+  _Deferred. Default for now:_ B6 stays out: recorded as not tested in its registered form; the count stays at most 100 with no spare  
+  GitHub issue #9
+- **Q-034** (needs: anyone; asked 2026-12-13 by claude)
+  Add a caveat to the catalog row of audit_overhead__controlled-c__default__fault__r3 (kernel trace unreadable 7 s after the injection: 'no event record class with ID 65533')?
+  _Why it matters:_ Found in T0.5 calibration (13-12-2026). The run's catalog row says valid with no lost events, but babeltrace stops on a corrupt record at the heaviest audit load, so any tool reading after 21:26:20 sees nothing. dataset/catalog is outside T0.5's scope, so the owner decides.
+  _Deferred. Default for now:_ No catalog change yet; the defect is recorded in blueprint 97's RESULTS.md and the T0.5 journal
 
 ## Answered or skipped (newest first)
 
+- **Q-033** [blocking] (needs: anyone; asked 2026-12-12 by claude)
+  Reorder the plan: build the 25 new blueprints (T0.5) now, before the T0.3 authoring agent?
+  _Why it matters:_ Owner, 13-12-2026: 'start developing the blueprints for these missing runs so that we have 100 final blueprints first'. Plan v5 makes the T0.3 agent draft each new blueprint first (the AI arm of T8.1). Needs 'unlock plan', plan v6, G2.
+  _What was found:_ T0.3 already plans leave-one-out on existing families, so T8.1 can run without the 25 new ones
+  _Where it comes from:_ [research-docs/PLAN.md](PLAN.md)
+  - option **A**: reorder - T0.5 blueprints now, built like 1-75 with the owner reviewing; T0.3 after T0.5 but before the freeze; T8.1 uses leave-one-out on the 75 existing only (loses 25 fresh RQ8 cases)
+  - option **B**: keep plan v5 - T0.3 first, the agent drafts each new blueprint (100 reached later)
+  _Recommendation:_ A, because reaching 100 early shows whether every family passes the evidence step, and RQ8 survives on leave-one-out
+  **Answer:** A: reorder. T0.5 blueprints now, built like 1-75 with the owner reviewing; T0.3 after T0.5, before the freeze; T8.1 by leave-one-out on the 75 existing blueprints (owner typed 'unlock plan', 13-12-2026)  
+  _by Yuvraj Sehgal on 2026-12-12T23:42_
 - **Q-031** (needs: owner; asked 2026-12-12 by claude)
   Skip the GCP collection for T0.8 and build the new blueprints on the local pilot runs only?
   _Why it matters:_ Plan v4 T0.8 collects final runs on GCP (3 fault + 1 healthy per language). The local pilots are 1 fault + 1 healthy per language on a 4-vCPU laptop VM with the stock kernel; several checks were changed after seeing them. All 1,291 catalog runs and the 84 other blueprints are on 12-vCPU GCP VMs; every new tool must also pass the false-alarm sweep over those runs. Skipping needs a plan change.

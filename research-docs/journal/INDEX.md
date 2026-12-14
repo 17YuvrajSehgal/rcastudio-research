@@ -136,3 +136,12 @@ One line per entry. Read this first, then open only the entries you need.
 - [0132](0132-2026-12-12-t0-8-review-fixes-honest-wording-for-the-not-colle.md) 2026-12-12 · deviation · T0.8 review fixes: honest wording for the not-collected families
 - [0133](0133-2026-12-12-g3-approved-for-t0-8.md) 2026-12-12 · gate · G3 approved for T0.8
 - [0134](0134-2026-12-12-t0-8-complete-more-problem-families-to-reach-about.md) 2026-12-12 · task-done · T0.8 complete: More problem families to reach about 100 blueprints (15 synthetic + 9 kernel-level)
+- [0135](0135-2026-12-12-plan-unlocked-for-a-major-change.md) 2026-12-12 · major-change · plan unlocked for a major change
+- [0136](0136-2026-12-12-q-033-answered-a-reorder-t0-5-blueprints-now-built.md) 2026-12-12 · question · Q-033 answered: A: reorder. T0.5 blueprints now, built like 1-75 with...
+- [0137](0137-2026-12-12-plan-v6-new-blueprints-t0-5-before-the-authoring-a.md) 2026-12-12 · major-change · Plan v6: new blueprints (T0.5) before the authoring agent (T0.3)
+- [0138](0138-2026-12-12-g2-approved.md) 2026-12-12 · gate · G2 approved
+- [0139](0139-2026-12-12-moved-to-stage-3-execute.md) 2026-12-12 · stage · moved to stage 3 Execute
+- [0140](0140-2026-12-12-t0-5-started-as-a-side-task-next-to-t0-3.md) 2026-12-12 · decision · T0.5 started as a side task next to T0.3
+- [0141](0141-2026-12-13-t0-5-scope-widened-to-blueprint-folders-90-99.md) 2026-12-13 · deviation · T0.5 scope widened to blueprint folders 90-99
+- [0142](0142-2026-12-13-t0-5-progress-25-tools-written-75-99-calibration-r.md) 2026-12-13 · note · T0.5 progress: 25 tools written (75-99), calibration running
+- [0143](0143-2026-12-13-retired-v2-runs-deleted-from-trillium-owner-to-fre.md) 2026-12-13 · decision · Retired v2 runs deleted from Trillium (owner, to free space)

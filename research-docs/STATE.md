@@ -2,14 +2,15 @@
 # STATE: RCAStudio: Agentic Blueprints for Root Cause Analysis from observability data
 
 - **Stage:** 3 Execute
-- **Gates passed:** G1 by Yuvraj Sehgal on 2026-12-10, G2 by Yuvraj Sehgal on 2026-12-11
+- **Gates passed:** G1 by Yuvraj Sehgal on 2026-12-10, G2 by Yuvraj Sehgal on 2026-12-12
 - **Next gate:** G3 for each task; stage 3 ends when all 26 tasks are done
-- **Plan:** version 5, locked
+- **Plan:** version 6, locked
 - **Tasks:** 3 of 26 done
 - **Active task:** T0.3: Blueprint authoring agent
 - **Task scope:** Blueprint/authoring/*, Blueprint/eval/t0_3/*
-- **Next step:** T0.3 (authoring agent): sandbox for model-written tools, RESULTS.md writer, validate_one.sh into git, expert-time logging; then T0.5 blueprints for the 25 new problems
-- **Open questions:** 0 blocking, 5 other (see research-docs/QUESTIONS.md)
+- **Side task:** T0.5: Blueprints for the new families, then the final freeze (scope: Blueprint/latency/75_*/*, Blueprint/latency/76_*/*, Blueprint/latency/77_*/*, Blueprint/latency/78_*/*, Blueprint/latency/79_*/*, Blueprint/latency/8[0-9]_*/*, Blueprint/latency/9[0-9]_*/*, Blueprint/latency/sweeps/*, Blueprint/FROZEN-*.sha256, Blueprint/EVALUATION-PROTOCOL.md, Blueprint/eval/t0_5/*)
+- **Next step:** T0.5 (side task, main work now per plan v6): blueprints for the 25 new families, strongest signals first; T0.3 waits
+- **Open questions:** 0 blocking, 6 other (see research-docs/QUESTIONS.md)
 - **Papers:** 169 registered: 160 read, 8 downloaded and not read yet, 0 candidates, 0 waiting for manual download, 1 unreadable, 0 unavailable
 - **Papers waiting for you to download:** 0 (see research-docs/literature/MISSING.md)
 - **Waiting for approval:** nothing
