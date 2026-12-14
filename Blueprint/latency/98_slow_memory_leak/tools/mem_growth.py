@@ -27,6 +27,7 @@ MAX_BASE_SHARE = 0.2     # net growth before is at most this share of the growth
 # program's net growth 0 -> 20 MB in 20 s in C, Go and Python, 0 in the healthy twin).
 MAX_RATE_MB_S = 5.0      # faster growth is a backlog or a runtime reserving its heap, not a slow leak
 MIN_STEADY = 4           # the growth shows in at least this many of the slice's 5 parts (steady, not one burst)
+WORK_BAND = (0.8, 1.25)  # the process's scheduling activity (sched_switch count), slice over baseline: unchanged
 # Rule history (13-12-2026, calibration on the 419 new runs):
 #   - all 9 own runs missed: the slice held only the memory calls, so the program (none before) was not 'seen in
 #     the baseline': sched_switch added to the slice (usage line), no bar changed.
@@ -34,6 +35,11 @@ MIN_STEADY = 4           # the growth shows in at least this many of the slice's
 #     (the JVM mapped 585 MB at once): fast growth is not a slow leak: MAX_RATE_MB_S. oom_kill java r3 fired on
 #     systemd-journal mapping its journal FILE (12 MB): only anonymous memory counts now (fd -1 / MAP_ANONYMOUS),
 #     and the growth must be steady across the slice (MIN_STEADY).
+#   - 14-12-2026, sweep of all 1498 runs: 18 other runs fired. On 13 of them the growing process's work fell to
+#     0.0-0.49 of its baseline (sched_switch count; requests piling up in memory during a slowdown: network faults,
+#     a CPU cap, a slow database, a blocked event loop), while on the 9 own runs it stayed at 0.95-1.07. A slow leak
+#     grows memory with the work unchanged: WORK_BAND added. Left as look-alikes (work unchanged): a Node consumer
+#     whose queue backs up, the Sock Shop front-end in mtu_blackhole r1 and r5, svc_mem_cap subtle r1.
 LINE = re.compile(r'syscall_(entry|exit)_(mmap|munmap|brk): \{ cpu_id = \d+ \}, \{ pid = (\d+), tid = (\d+), '
                   r'procname = "([^"]*)".*?\{ (.*) \}\s*$')
 ANY = re.compile(r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
@@ -44,6 +50,7 @@ T = re.compile(r'^\[(\d\d):(\d\d):([\d.]+)\]')
 
 def read(lines):
     net, names, pend, brk0, brk1 = defaultdict(int), {}, {}, {}, {}
+    work = defaultdict(int)
     parts, t0 = defaultdict(lambda: [0] * 5), None
     for line in lines:
         m = LINE.search(line)
@@ -51,6 +58,8 @@ def read(lines):
             a = ANY.search(line)
             if a:
                 names.setdefault(a.group(1), a.group(2))
+                if " sched_switch: " in line:
+                    work[a.group(1)] += 1
             continue
         kind, sc, pid, tid, name, args = m.groups()
         names.setdefault(pid, name)
@@ -82,28 +91,29 @@ def read(lines):
         if abs(d) < 2**34:          # a new program image (exec) moves the break: not growth
             net[p] += d
     steady = {p: sum(1 for x in v if x > 0) for p, v in parts.items()}
-    return net, names, steady
+    return net, names, steady, work
 
 
 def report(b, f, secs):
-    bnet, bnames, _ = b
-    fnet, fnames, fsteady = f
+    bnet, bnames, _, bwork = b
+    fnet, fnames, fsteady, fwork = f
     mb = 2**20
-    rows = sorted(((v / mb, p, fnames.get(p, "?"), bnet.get(p, 0) / mb, fsteady.get(p, 0)) for p, v in fnet.items()
-                   if p in bnames), reverse=True)
-    print(f"{'pid':>8} {'process':16} {'net growth MB':>13} {'before MB':>9} {'parts growing':>13}")
-    for g, p, name, bg, st in rows[:8]:
-        print(f"{p:>8} {name[:16]:16} {g:>13.1f} {bg:>9.1f} {st:>11}/5")
+    rows = sorted(((v / mb, p, fnames.get(p, "?"), bnet.get(p, 0) / mb, fsteady.get(p, 0), fwork[p] / max(bwork[p], 1))
+                   for p, v in fnet.items() if p in bnames), reverse=True)
+    print(f"{'pid':>8} {'process':16} {'net growth MB':>13} {'before MB':>9} {'parts growing':>13} {'work now/before':>15}")
+    for g, p, name, bg, st, wr in rows[:8]:
+        print(f"{p:>8} {name[:16]:16} {g:>13.1f} {bg:>9.1f} {st:>11}/5 {wr:>15.2f}")
     hit = [r for r in rows if r[0] >= MIN_GROWTH_MB and MIN_RATE_MB_S <= r[0] / secs <= MAX_RATE_MB_S
-           and r[3] <= MAX_BASE_SHARE * r[0] and r[4] >= MIN_STEADY]
+           and r[3] <= MAX_BASE_SHARE * r[0] and r[4] >= MIN_STEADY and WORK_BAND[0] <= r[5] <= WORK_BAND[1]]
     if hit:
-        g, p, name, bg, st = hit[0]
+        g, p, name, bg, st, wr = hit[0]
         print(f"VERDICT: A PROCESS KEEPS TAKING MEMORY AND NEVER RETURNS IT: {name} (pid {p}) grew by {g:.1f} MB in {secs:g} s "
-              f"({g / secs:.2f} MB a second, in {st} of 5 parts) of anonymous memory it did not give back ({bg:.1f} MB before)")
+              f"({g / secs:.2f} MB a second, in {st} of 5 parts) of anonymous memory it did not give back ({bg:.1f} MB before), while its work stayed the same (x{wr:.2f})")
     elif rows:
-        g, p, name, bg, st = rows[0]
+        g, p, name, bg, st, wr = rows[0]
         print(f"VERDICT: NO STEADY MEMORY GROWTH (most: {name} (pid {p}) {g:.1f} MB in {st} of 5 parts, {bg:.1f} MB before; the "
-              f"bars are {MIN_GROWTH_MB:g} MB, {MIN_RATE_MB_S:g}-{MAX_RATE_MB_S:g} MB/s, {MIN_STEADY} of 5 parts, at most "
+              f"bars are {MIN_GROWTH_MB:g} MB, {MIN_RATE_MB_S:g}-{MAX_RATE_MB_S:g} MB/s, {MIN_STEADY} of 5 parts, work x{wr:.2f} "
+              f"within {WORK_BAND[0]}-{WORK_BAND[1]}, at most "
               f"{MAX_BASE_SHARE:.0%} of that before)")
     else:
         print("VERDICT: NO STEADY MEMORY GROWTH (no process seen in the baseline mapped memory)")
@@ -116,8 +126,11 @@ def selftest():
                 f'[00:00:{i:09.6f}] (+0.0) h syscall_exit_mmap: {h}, {{ ret = 0x7F0000000000 }}']
     def un(i, pid=10, ln=1 << 20):
         return f'[00:00:{i:09.6f}] (+0.0) h syscall_entry_munmap: {{ cpu_id = 0 }}, {{ pid = {pid}, tid = {pid}, procname = "svc" }}, {{ addr = 0x7F0000000000, len = {ln} }}'
-    steady = [x for i in range(20) for x in mm(i) + [un(i + 0.5)]]
-    leak = [x for i in range(20) for x in mm(i)]
+    def sw(i, pid=10):
+        return f'[00:00:{i:09.6f}] (+0.0) h sched_switch: {{ cpu_id = 0 }}, {{ pid = {pid}, tid = {pid}, procname = "svc" }}, {{ x = 1 }}'
+    work = [sw(i + 0.25) for i in range(20)]
+    steady = [x for i in range(20) for x in mm(i) + [un(i + 0.5)]] + work
+    leak = [x for i in range(20) for x in mm(i)] + work
     import io, contextlib
     for f, want in ((leak, "KEEPS TAKING MEMORY"), (steady, "NO STEADY MEMORY GROWTH")):
         buf = io.StringIO()
