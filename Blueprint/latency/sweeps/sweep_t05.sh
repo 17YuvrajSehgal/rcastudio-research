@@ -8,6 +8,7 @@
 # cut it), then the slices are deleted. Tool only, no LLM. Resumable: a run whose .done marker exists is skipped.
 #   bash sweep_t05.sh                       JOBS=8
 #   PILOT=<run_id> bash sweep_t05.sh        one run, timed
+#   ONLY_BP="94 95" W=<dir> bash sweep_t05.sh   only these tools (a re-sweep after a change), into another folder
 set -uo pipefail
 S=/scratch/yuvraj17/stratatrace; REPO=$S/repo; L=$REPO/Blueprint/latency
 W=${W:-$S/work/sweep_t05}; JOBS=${JOBS:-8}
@@ -69,19 +70,21 @@ one() {
   at() { local n=$1; if [ "${n#-}" != "$n" ]; then date -u -d "$A - ${n#-} seconds" "+%Y-%m-%d %H:%M:%S"; else date -u -d "$A + ${n#+} seconds" "+%Y-%m-%d %H:%M:%S"; fi; }
   nice -n 19 bash $X "$CTF" $(at -40) 20 $T/b "$EV" >> $T/x.log 2>&1
   nice -n 19 bash $X "$CTF" $(at +30) 20 $T/f "$EV" >> $T/x.log 2>&1
-  nice -n 19 bash $X "$CTF" $(at -20) 60 $T/l "$ELONG" >> $T/x.log 2>&1
+  want94=1; [ -n "${ONLY_BP:-}" ] && { [[ " $ONLY_BP " == *" 94 "* ]] || want94=; }
+  [ -n "$want94" ] && nice -n 19 bash $X "$CTF" $(at -20) 60 $T/l "$ELONG" >> $T/x.log 2>&1
   [ -s $T/b ] || full_cut "$(at -40)" 20 $T/b "$EV"
   [ -s $T/f ] || full_cut "$(at +30)" 20 $T/f "$EV"
-  [ -s $T/l ] || full_cut "$(at -20)" 60 $T/l "$ELONG"
+  [ -z "$want94" ] || [ -s $T/l ] || full_cut "$(at -20)" 60 $T/l "$ELONG"
   for s in b f; do [ -s $T/$s ] || { echo "SLICE FAILED $s ($(tail -1 $T/x.log))" > $O/FAILED; rm -rf $T; touch $O/.done; return; }; done
   while IFS=';' read -r bp tool ev; do
+    [ -n "${ONLY_BP:-}" ] && [[ " $ONLY_BP " != *" $bp "* ]] && continue
     grep -E "$ev" $T/b > $T/tb; grep -E "$ev" $T/f > $T/tf
     nice -n 19 python3 $L/$tool $T/tb $T/tf 20 > $O/$bp.out 2>&1
   done <<< "$TOOLS"
-  nice -n 19 python3 $L/94_stuck_call/tools/stuck_calls.py $T/l 60 > $O/94.out 2>&1
+  [ -n "$want94" ] && nice -n 19 python3 $L/94_stuck_call/tools/stuck_calls.py $T/l 60 > $O/94.out 2>&1
   echo "$A" > $O/injection_utc; rm -rf $T; touch $O/.done; rmdir $K 2> /dev/null
 }
-export -f one full_cut; export W L X EV ELONG TOOLS BT2 STALE_MIN
+export -f one full_cut; export W L X EV ELONG TOOLS BT2 STALE_MIN ONLY_BP
 python3 - "$REPO/dataset/catalog/runs.csv" "$S/dataset" > $W/runs.tsv <<'PY'
 import csv, sys, os
 for r in csv.DictReader(open(sys.argv[1])):

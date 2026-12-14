@@ -15,5 +15,5 @@
 set -uo pipefail
 module load python/3.11 > /dev/null 2>&1 || true
 cd /scratch/yuvraj17/stratatrace/repo
-JOBS=${JOBS:-128} REVERSE=1 STALE_MIN=45 bash Blueprint/latency/sweeps/sweep_t05.sh
-echo "node $(hostname), job done $(date -u +%H:%M); swept $(ls /scratch/yuvraj17/stratatrace/work/sweep_t05/out/*/.done | wc -l) of 1498"
+JOBS=${JOBS:-128} REVERSE=${REVERSE-1} STALE_MIN=45 bash Blueprint/latency/sweeps/sweep_t05.sh
+echo "node $(hostname), job done $(date -u +%H:%M); swept $(ls ${W:-/scratch/yuvraj17/stratatrace/work/sweep_t05}/out/*/.done | wc -l) of 1498"

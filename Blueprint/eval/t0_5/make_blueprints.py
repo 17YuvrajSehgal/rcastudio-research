@@ -199,8 +199,9 @@ BP = {
  98: ("98_slow_memory_leak", "mem_growth.py", "slow_memory_leak", "a long-running process keeps taking memory from the kernel and never gives it back (slow memory leak)",
       "Memory (leak)", "The program takes a little more memory every second (mmap, brk) and returns none of it, while its work does not change.",
       "A process's memory grows steadily over minutes or hours until it hits a limit, with no change in load.",
-      "`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, and whether it grows steadily across the slice at a slow rate.",
-      "Negative dentries (blueprint 84): kernel memory grows, the program's own does not.\nAn unbounded cache (blueprint 24): also growth; its blueprint tells a cache from a leak.",
+      "`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, whether it grows steadily across the slice at a slow rate, and whether its work (scheduling activity) stayed the same.",
+      "Negative dentries (blueprint 84): kernel memory grows, the program's own does not.\nAn unbounded cache (blueprint 24): also growth; its blueprint tells a cache from a leak.
+Requests piling up in memory during a slowdown: the program grows while its work falls; this tool asks for the work unchanged. A consumer whose queue backs up while it keeps working looks the same: check whether a queue is growing.",
       "syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch", "A PROCESS KEEPS TAKING MEMORY AND NEVER RETURNS IT", "NO STEADY MEMORY GROWTH",
       "Find the allocation that is never freed (heap profiler on the running process); restart as a stopgap.",
       "Per process, net memory growth now and before; the verdict"),
