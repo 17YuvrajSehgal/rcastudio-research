@@ -23,6 +23,10 @@ from collections import Counter, defaultdict
 MIN_WRITES = 2000    # writes of one thread in the slice (100 a second)
 MIN_RISE = 20.0      # ... this many times its process's write rate before
 MIN_SAME = 0.9       # ... and at least this share of them the same size (the same line again)
+MIN_LINE = 16        # bytes: a message line, not a 1-byte wake-up write
+# Rule history: 14-12-2026, sweep of all 1498 runs: lock_contention go r1-r3 and slow_consumer go r1-r2 fired on
+# 1-byte writes to fd 5 (the Go runtime waking its network poller), the same size every time; a logged failure is a
+# text line (91-96 bytes on the own runs): writes shorter than MIN_LINE are not counted.
 # Bars set 13-12-2026 from the mechanism, before any tool run on labelled runs (T0.5; probe.py on fault run 1 showed
 # the consumer thread's writes 0 -> 19,886 in 20 s).
 LINE = re.compile(r'^\[[\d:.]+\] \([^)]*\) \S+ syscall_entry_write: \{ cpu_id = \d+ \}, \{ pid = (\d+), tid = (\d+), '
@@ -36,6 +40,8 @@ def read(lines):
         m = LINE.match(line)
         if m:
             pid, tid, name, fd, cnt = m.groups()
+            if int(cnt) < MIN_LINE:
+                continue
             by_tid[tid] += 1; sizes[tid][(fd, cnt)] += 1; pidw[pid] += 1; owner[tid] = pid; names[tid] = name
             names.setdefault(pid, name)
             continue

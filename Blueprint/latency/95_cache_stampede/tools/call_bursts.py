@@ -31,6 +31,11 @@ MAX_BASE_PEAK_SHARE = 0.2   # the busiest baseline second is at most this share 
 #   - go r1-r3 missed: Go writes its backend requests with write(), not sendto(): write counted too.
 #   - the write change made crash_signal go r1-r3 fire on python3 printing a crash's traceback to stdout/stderr
 #     (writes to fd 1 and 2, bursts of 300/s): writes to fd 0-2 are not backend calls and are not counted.
+#   - 14-12-2026, sweep of all 1498 runs: 23 other runs fired, all on host infrastructure - the DNS resolver
+#     (systemd-resolve, bursts when the applications look up names together) and the container runtime
+#     (containerd-shim, connection (a Train Ticket pool helper excepted, 1 run)). They relay their clients' bursts;
+#     the stampede is diagnosed in the application that holds the cache: HOST processes are not counted.
+HOST = ("systemd", "containerd", "dockerd", "snapd", "kubelet", "google_", "sshd", "rsyslog")
 LINE = re.compile(r'^\[(\d\d):(\d\d):(\d\d)[\d.]*\] \([^)]*\) \S+ syscall_entry_(connect|sendto|write): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = \d+, procname = "([^"]*)"')
 FD = re.compile(r'\{ fd = (\d+)')
@@ -42,6 +47,8 @@ def read(lines):
     for line in lines:
         m = LINE.match(line)
         if m:
+            if m.group(6).startswith(HOST):
+                continue
             if m.group(4) == "write":
                 fd = FD.search(line)
                 if not fd or int(fd.group(1)) <= 2:      # stdout/stderr: printing, not a backend call

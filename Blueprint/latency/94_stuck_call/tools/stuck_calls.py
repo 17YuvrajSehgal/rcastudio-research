@@ -26,6 +26,7 @@ from collections import Counter, defaultdict
 MIN_HUNG_S = 10.0     # a call entered at least this long before the slice ends, with no exit
 MIN_THREADS = 2       # threads of one process hung in the same call
 MIN_WORK = 500        # calls the process made in the slice before its first hung call (it was working)
+MAX_WORK_AFTER = 0.2  # ... and its call rate after the first hang is at most this share of the rate before
 IDLE = {"futex", "epoll_wait", "epoll_pwait", "epoll_pwait2", "poll", "ppoll", "select", "pselect6", "nanosleep",
         "clock_nanosleep", "pause", "rt_sigsuspend", "rt_sigtimedwait", "io_getevents", "io_uring_enter", "accept",
         "accept4", "exit", "exit_group", "rt_sigreturn", "execve", "recvfrom", "recvmsg", "recv", "recvmmsg"}
@@ -37,6 +38,10 @@ IDLE = {"futex", "epoll_wait", "epoll_pwait", "epoll_pwait2", "poll", "ppoll", "
 #     was itself retrying a stale lock (a wait on a peer). A socket carries a conversation (the process writes to the
 #     same fd); a FIFO or pipe goes one way. A hung read/readv/pread64 on an fd the process also wrote to in the
 #     slice is not counted.
+#   - 14-12-2026, sweep of all 1498 runs: svc_net trainticket r3, r? fired on dockerd (2 threads in waitid for its
+#     children, which run for long on purpose) while dockerd went on working. A call that never returns stops the
+#     work of the process (the own runs: 16,000 calls in 20 s before, a few hundred after): the process's call rate
+#     after the first hang must fall to at most MAX_WORK_AFTER of its rate before.
 LINE = re.compile(r'^\[(\d\d):(\d\d):([\d.]+)\] \([^)]*\) \S+ syscall_(entry|exit)_(\w+): \{ cpu_id = \d+ \}, '
                   r'\{ pid = (\d+), tid = (\d+), procname = "([^"]*)"')
 FD = re.compile(r'\{ fd = (\d+)')
@@ -77,21 +82,24 @@ def report(sl, secs):
     for (pid, sc), ts in hung.items():
         first = min(ts)
         work = sum(1 for x in calls_at[pid] if x < first)
-        rows.append((len(ts), pid, pname.get(pid, "?"), sc, t_end - first, work))
+        t0 = min(calls_at[pid]) if calls_at[pid] else first
+        before = work / max(first - t0, 1.0); after = sum(1 for x in calls_at[pid] if x >= first) / max(t_end - first, 1.0)
+        rows.append((len(ts), pid, pname.get(pid, "?"), sc, t_end - first, work, after / max(before, 1e-9)))
     rows.sort(key=lambda r: (r[0], r[5]), reverse=True)
-    print(f"{'pid':>8} {'process':16} {'call':14} {'threads hung':>12} {'longest s':>9} {'calls before':>12}")
-    for k, pid, name, sc, longest, work in rows[:8]:
-        print(f"{pid:>8} {name[:16]:16} {sc:14} {k:>12} {longest:>9.1f} {work:>12}")
-    hit = [r for r in rows if r[0] >= MIN_THREADS and r[5] >= MIN_WORK]
+    print(f"{'pid':>8} {'process':16} {'call':14} {'threads hung':>12} {'longest s':>9} {'calls before':>12} {'rate after':>10}")
+    for k, pid, name, sc, longest, work, ratio in rows[:8]:
+        print(f"{pid:>8} {name[:16]:16} {sc:14} {k:>12} {longest:>9.1f} {work:>12} {ratio:>10.0%}")
+    hit = [r for r in rows if r[0] >= MIN_THREADS and r[5] >= MIN_WORK and r[6] <= MAX_WORK_AFTER]
     if hit:
-        k, pid, name, sc, longest, work = hit[0]
+        k, pid, name, sc, longest, work, ratio = hit[0]
         print(f"VERDICT: THREADS ARE STUCK IN A CALL THAT NEVER RETURNS: {k} threads of {name} (pid {pid}) entered {sc} and "
               f"did not come back, the first {longest:.0f} s before the end of the slice; the process had made {work} calls "
-              f"before (it was working)")
+              f"before (it was working) and its calls fell to {ratio:.0%} of their rate")
     elif rows:
-        k, pid, name, sc, longest, work = rows[0]
+        k, pid, name, sc, longest, work, ratio = rows[0]
         print(f"VERDICT: NO STUCK CALLS (most: {k} thread(s) of {name} (pid {pid}) in {sc} for {longest:.0f} s, {work} calls before; "
-              f"the bars are {MIN_THREADS} threads in one call for {MIN_HUNG_S:g}+ s, {MIN_WORK} calls before)")
+              f"call rate after the hang {ratio:.0%} of before; the bars are {MIN_THREADS} threads in one call for {MIN_HUNG_S:g}+ s, "
+              f"{MIN_WORK} calls before, rate after at most {MAX_WORK_AFTER:.0%})")
     else:
         print(f"VERDICT: NO STUCK CALLS (no thread in a non-idle call for {MIN_HUNG_S:g}+ s)")
 
