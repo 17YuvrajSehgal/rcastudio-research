@@ -43,6 +43,13 @@ MIN_EXTRA = 0.5        # both rules: at least this many MORE calls per received 
 # of 24 other problems: Java services' calls to MongoDB drift 1.4x between any two windows (13.5 -> 18.6
 # per request), and fractions of a call (0.2 -> 0.3 to the span collector, 0.0 -> 0.1 to the v4 noise
 # server) passed the ratio. Own runs fire on the --slower-ok rule (0.6 -> 2.2 per request) and still do.
+MIN_IN_KEPT = 0.5      # both rules: the client still receives at least this share of the requests it received in
+                       # the baseline. Amplification is MORE calls going out, not fewer requests coming in.
+# CHANGED AFTER THE SWEEP OF THE 603 RUNS THE TOOL HAD NOT SEEN (14-12-2026, T0.5): it fired on 80 runs of 6 other
+# problems (stuck_call 29, bad_port 15, stale_lock 15, slow_log_volume 9, wrong_dns 9, mem_high 3), all v4 runs on
+# one host, where every process shares 127.0.0.1. There the test program stopped or slowed, so the requests
+# received at that address fell 10-24x, and a helper's 10 calls a second to the noise server became "0.0 -> 1.0
+# calls per request, 24x" with no extra call made. MIN_IN_KEPT added: the rise must not come from the divisor.
 KERNEL_CTX = ("swapper/", "ksoftirqd/", "kworker/")
 
 re_time = re.compile(r'^\[(\d+):(\d+):(\d+)\.(\d+)\]')
@@ -127,7 +134,7 @@ def table(pairs, secs):
         if p["calls"] < MIN_CALLS or inbound.get(k[0], 0) < MIN_CALLS:
             continue
         one, two = overlap(p["iv"], secs)
-        rows[k] = {"calls": p["calls"], "per_in": p["calls"] / inbound[k[0]],
+        rows[k] = {"calls": p["calls"], "per_in": p["calls"] / inbound[k[0]], "in": inbound[k[0]],
                    "rt": median(p["rt"]) * 1000 if p["rt"] else 0.0, "one": one, "two": two}
     return rows
 
@@ -156,7 +163,7 @@ def report(cur, secs, base=None):
     for k, r in sorted(rows.items(), key=lambda kv: -kv[1]["per_in"] / max(1e-9, brow.get(kv[0], {}).get("per_in", 1e9))):
         b = brow.get(k)
         if (b and r["per_in"] >= MIN_RATIO_UP * b["per_in"] and r["per_in"] - b["per_in"] >= MIN_EXTRA
-                and r["rt"] <= MAX_SLOWER * b["rt"]):
+                and r["in"] >= MIN_IN_KEPT * b["in"] and r["rt"] <= MAX_SLOWER * b["rt"]):
             out.append(f"VERDICT: CALL AMPLIFICATION: {name(k[0])} at {k[0]} makes {r['per_in']:.1f} calls to {k[1]}:{k[2]} "
                        f"per request it receives, {b['per_in']:.1f} in the baseline ({r['per_in'] / b['per_in']:.1f}x); "
                        f"each answer takes {r['rt']:.2f} ms ({b['rt']:.2f} before)")
@@ -165,7 +172,8 @@ def report(cur, secs, base=None):
         for k, r in sorted(rows.items(), key=lambda kv: -kv[1]["calls"]):
             b = brow.get(k)
             if (b and r["per_in"] >= MIN_RATIO_BIG * b["per_in"] and r["calls"] >= MIN_RATIO_BIG * b["calls"]
-                    and r["per_in"] - b["per_in"] >= MIN_EXTRA and r["rt"] > MAX_SLOWER * b["rt"]):
+                    and r["per_in"] - b["per_in"] >= MIN_EXTRA and r["in"] >= MIN_IN_KEPT * b["in"]
+                    and r["rt"] > MAX_SLOWER * b["rt"]):
                 out.append(f"VERDICT: MORE CALLS PER REQUEST AND SLOWER ANSWERS: {name(k[0])} at {k[0]} makes {r['per_in']:.1f} "
                            f"calls to {k[1]}:{k[2]} per request it receives, {b['per_in']:.1f} in the baseline "
                            f"({r['per_in'] / b['per_in']:.1f}x); the server gets {r['calls'] / secs:.0f} calls per second "
@@ -174,8 +182,9 @@ def report(cur, secs, base=None):
                 hits += 1
     if not hits:
         best = max(((r["per_in"] / brow[k]["per_in"], k) for k, r in rows.items()
-                    if k in brow and r["rt"] <= MAX_SLOWER * brow[k]["rt"]), default=None)
-        why = (f"largest rise with answers not slower: {best[0]:.2f}x for {best[1][0]} -> {best[1][1]}:{best[1][2]}" if best
+                    if k in brow and r["rt"] <= MAX_SLOWER * brow[k]["rt"] and r["in"] >= MIN_IN_KEPT * brow[k]["in"]),
+                   default=None)
+        why = (f"largest rise with answers not slower and requests received not halved: {best[0]:.2f}x for {best[1][0]} -> {best[1][1]}:{best[1][2]}" if best
                else "no baseline given, or no pair is in both slices")
         out.append(f"VERDICT: NO CALL AMPLIFICATION ({why}; the bar is {MIN_RATIO_UP}x)")
     return out
@@ -208,7 +217,11 @@ def selftest():
     out = "\n".join(report(read(slice_(10)), 15, base))
     assert "CALL AMPLIFICATION: app (pid_ns 5) at 10.0.0.5 makes 10.0 calls to 10.0.0.6:3306 per request it receives, 1.0 in the baseline (10.0x)" in out, out
     out = "\n".join(report(base, 15, base))
-    assert "NO CALL AMPLIFICATION (largest rise with answers not slower: 1.00x" in out, out
+    assert "NO CALL AMPLIFICATION (largest rise with answers not slower and requests received not halved: 1.00x" in out, out
+    # fewer requests received, the same calls out: the ratio rises 10x but nothing was amplified
+    few = [l for i, l in enumerate(slice_(1)) if not ("10.0.0.4" in l and "dest_port = 80," in l and i % 40)]
+    out = "\n".join(report(read(few), 15, base))
+    assert "NO CALL AMPLIFICATION" in out, out
     print("selftest OK")
 
 
