@@ -53,6 +53,9 @@ V4_NAMES = [
     "fsync_c", "fsync_go", "gcpause_go", "iostall_c", "iostall_go", "lockcont_c", "lockcont_go",
     "prioinv_c", "prioinv_go", "slowcons_c", "slowcons_go",
     "dl_worker", "dl_wrong_order", "sc_consumer", "mid1", "mid2",
+    # T0.5 (15-12-2026), from a scan of the new runs: the producer thread, the flood tool and the delay injector's
+    # kernel thread state the fault setup (strace, auditctl, auditd, iptables are left: real evidence)
+    "sc_producer", "hping3", "dm-delay-flush-",
 ]
 V4_ROLE_WORDS = ["high", "low"]            # priority-inversion thread names; masked only as names
 _V4_WORD = re.compile(r"(?<![\w.-])(" + "|".join(re.escape(n) for n in sorted(V4_NAMES, key=len, reverse=True))
@@ -60,7 +63,10 @@ _V4_WORD = re.compile(r"(?<![\w.-])(" + "|".join(re.escape(n) for n in sorted(V4
 # v4 injector helper files (10-12-2026): their names state the fault (v4_inode_filler.pid, v4_dirty_saved, 
 # v4_portscan.pid ...) and a traced shell opens them, so they reach the agent through openat. Each becomes an
 # alias of the same "container-xxxxxx" kind; the mount points of the small test file systems too.
-_V4_PATH = re.compile(r"/dev/shm/v4_[\w.]+|/mnt/v4[a-z]+|/var/tmp/v4[\w.]*")
+# T0.5 (15-12-2026): /tmp/v4neg/... (the names looked up in slab_growth), the test cgroups /sys/fs/cgroup/v4prog and
+# v4pod, and the collector's log files in the home folder.
+_V4_PATH = re.compile(r"/dev/shm/v4_[\w.]+|/mnt/v4[a-z]+|/var/tmp/v4[\w.]*|/tmp/v4[\w.]*|/sys/fs/cgroup/v4[a-z]+"
+                      r"|/home/\w+/v4_[\w.]+")
 _V4_FIELD = re.compile(r'\b((?:prev_|next_|parent_|child_)?comm|procname) = "(' + "|".join(V4_ROLE_WORDS) + r')"')
 _NAME_KEYS = {"procname", "comm", "prev_comm", "next_comm", "name", "process", "thread", "thread_name"}
 

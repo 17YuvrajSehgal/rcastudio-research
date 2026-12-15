@@ -44,13 +44,18 @@ None.
   _Why it matters:_ T0.8 review (13-12-2026). The design I tried (the program re-executes itself) gave no cold-start signal in C, Go or Python and dropped Java and Node, the languages the prediction is about. The registered design needs about half a day of recipe work plus a fresh GCP VM (the GCP project now reports billing off). B6 is the only candidate that could add a spare blueprint above 100.
   _Deferred. Default for now:_ B6 stays out: recorded as not tested in its registered form; the count stays at most 100 with no spare  
   GitHub issue #9
-- **Q-034** (needs: anyone; asked 2026-12-13 by claude)
-  Add a caveat to the catalog row of audit_overhead__controlled-c__default__fault__r3 (kernel trace unreadable 7 s after the injection: 'no event record class with ID 65533')?
-  _Why it matters:_ Found in T0.5 calibration (13-12-2026). The run's catalog row says valid with no lost events, but babeltrace stops on a corrupt record at the heaviest audit load, so any tool reading after 21:26:20 sees nothing. dataset/catalog is outside T0.5's scope, so the owner decides.
-  _Deferred. Default for now:_ No catalog change yet; the defect is recorded in blueprint 97's RESULTS.md and the T0.5 journal
+- **Q-035** (needs: anyone; asked 2026-12-15 by claude)
+  Widen T0.5's file scope to the old blueprints' tools and results (1-64) to fix their false alarms on the new runs?
+  _Why it matters:_ The sweeps ran the 75 old tools on 603 runs they had never seen (v4 batches 3-5, T0.8). Several fire: 23/50 call_fanout on 80 runs (stuck_call, bad_port, stale_lock, ...), 4 mem_pressure on 36 memory look-alikes, 55 paced_calls on 32, 62 gc_work on 18, 53 slow_answers on 16, 57/56/61 on 15 each. Fixing them changes frozen v1.2 blueprints (tools, RESULTS.md, rule history) and needs their own-run and full sweeps again. T0.5's scope is the new folders 75-99 only.
+  _Deferred. Default for now:_ Old blueprints not changed; their false alarms on the new runs are listed in a findings document and as look-alikes in the NEW blueprints only
 
 ## Answered or skipped (newest first)
 
+- **Q-034** (needs: anyone; asked 2026-12-13 by claude)
+  Add a caveat to the catalog row of audit_overhead__controlled-c__default__fault__r3 (kernel trace unreadable 7 s after the injection: 'no event record class with ID 65533')?
+  _Why it matters:_ Found in T0.5 calibration (13-12-2026). The run's catalog row says valid with no lost events, but babeltrace stops on a corrupt record at the heaviest audit load, so any tool reading after 21:26:20 sees nothing. dataset/catalog is outside T0.5's scope, so the owner decides.
+  **Answer:** Superseded by the sweep: the run is readable through its index (the sweep found it); no catalog caveat needed now; the defect is described in blueprint 97's RESULTS.md  
+  _by Yuvraj Sehgal on 2026-12-15T13:30_
 - **Q-033** [blocking] (needs: anyone; asked 2026-12-12 by claude)
   Reorder the plan: build the 25 new blueprints (T0.5) now, before the T0.3 authoring agent?
   _Why it matters:_ Owner, 13-12-2026: 'start developing the blueprints for these missing runs so that we have 100 final blueprints first'. Plan v5 makes the T0.3 agent draft each new blueprint first (the AI arm of T8.1). Needs 'unlock plan', plan v6, G2.

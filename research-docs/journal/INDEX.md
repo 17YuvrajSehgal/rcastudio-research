@@ -145,3 +145,5 @@ One line per entry. Read this first, then open only the entries you need.
 - [0141](0141-2026-12-13-t0-5-scope-widened-to-blueprint-folders-90-99.md) 2026-12-13 · deviation · T0.5 scope widened to blueprint folders 90-99
 - [0142](0142-2026-12-13-t0-5-progress-25-tools-written-75-99-calibration-r.md) 2026-12-13 · note · T0.5 progress: 25 tools written (75-99), calibration running
 - [0143](0143-2026-12-13-retired-v2-runs-deleted-from-trillium-owner-to-fre.md) 2026-12-13 · decision · Retired v2 runs deleted from Trillium (owner, to free space)
+- [0144](0144-2026-12-15-q-034-answered-superseded-by-the-sweep-the-run-is-.md) 2026-12-15 · question · Q-034 answered: Superseded by the sweep: the run is readable through its...
+- [0145](0145-2026-12-15-t0-5-scope-widened-by-one-file-the-agent-s-leak-gu.md) 2026-12-15 · deviation · T0.5 scope widened by one file: the agent's leak guard
