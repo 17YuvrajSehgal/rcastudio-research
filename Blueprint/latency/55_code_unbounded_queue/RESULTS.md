@@ -30,3 +30,15 @@ Own fault runs found: sockshop 5 of 5. Healthy twins and normal runs that fired:
 Why the 11 fire: the v4 test client paces its 4 workers with a timer; when they fall in step (after a fault, and once in a healthy twin) its calls really leave on a clock.
 
 Changes made to the tool after the sweep, and why, are in its header and in `sweeps/results/FIXES.md`.
+
+## Sweep of the 603 runs added since (14-12-2026, T0.5)
+
+Tool unchanged. On the runs of v4 batches 3-5 and T0.8 it fired on **32 runs of 7 other problems**: flock_contention 9,
+slow_network_fs 8, page_cache_stolen 6, ptrace_attached 3, slab_growth 3, audit_overhead 2, direct_reclaim 1. In all
+of them the test client is held up by a steady wait of its own between two calls (a file lock held 5 ms, file calls of
+8-10 ms, memory reclaim, a tracer), so the gaps between its calls gather at one length: for example flock_contention
+C run 1, 100% of the gaps at 4-7 ms (0% before); slow_network_fs C run 1, 44% at 8-11 ms. The answers stay fast, so
+the closed-loop guard (MIN_HOLD) does not apply. From network events this is the same picture as a timer. The bars
+were not changed (a bar that removed these runs would be fitted to them); the look-alike is named in the blueprint.
+Table: `research-docs/docs/t0_5-old-tools-on-new-runs.md`; verdicts on Trillium `results/t0_5/sweep_old/s33_64_verdicts.csv`.
+

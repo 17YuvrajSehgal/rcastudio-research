@@ -10,7 +10,7 @@
 
 **When to use this.** A service got slower while its dependencies answer as fast as before and its CPU did not rise.
 
-**Status.** Calibrated on its 5 v3 runs; tested on all 70 runs of groups 5-8. Not run by an agent yet. Swept on all 895 runs (v2, v3, v4): see RESULTS.md.
+**Status.** Calibrated on its 5 v3 runs; tested on all 70 runs of groups 5-8. Not run by an agent yet. Swept on all 895 runs (v2, v3, v4) and, on 14-12-2026, on the 603 runs added since (32 fired, a look-alike named below): see RESULTS.md.
 
 ## Part 1. Background
 
@@ -31,6 +31,7 @@ Problems that look similar:
 - Busy traffic: most gaps are short; the peak must be a bump at 4 ms or more.
 - A lock held across a call (blueprint 25): calls stop overlapping, no clock.
 - Found in the sweep of all 895 runs: the v4 test client paces its 4 workers with a timer; when they fall in step (after a fault, and once in a healthy twin) its calls really leave on a clock.
+- A client held up by a steady wait of its own between calls (found on 14-12-2026 on the 603 runs the tool had not seen: 32 runs of flock_contention, slow_network_fs, page_cache_stolen, ptrace_attached, slab_growth, audit_overhead, direct_reclaim): a file lock held for a fixed time, slow file calls, memory reclaim or a tracer make the gaps between its calls gather at one length, and the network events look the same as a timer. This tool reads only network events and cannot tell them apart: check what the client waits in between two calls (blueprints 85, 87, 83, 81, 84 and 97 each find one of these waits). The bars were not changed: a new bar would fit those runs.
 
 ## Part 2. What you need
 
