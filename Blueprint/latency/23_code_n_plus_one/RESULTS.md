@@ -96,3 +96,20 @@ Two things can look the same and are not this fault:
   is called and how many rows it returns. Another service would give another number.
 - A call is counted as "client data, then server data" on one connection. Commands that get
   no answer (a statement close) are merged into the next call.
+
+## Sweep of all 1498 runs after the 14-12-2026 rule change (T0.5)
+
+`call_fanout.py` (one tool for blueprints 23 and 50) got one more condition, MIN_IN_KEPT: the client must still
+receive at least half the requests it received in the baseline (rule history in the tool's header). Before it, on the
+603 runs added since the 895-run sweep, the tool fired on 80 runs of 6 other problems, all on single-host v4 runs
+where every process shares 127.0.0.1: the test program stopped, the requests received fell 10-24x, and a helper's
+calls became "24x more calls per request" with no extra call made.
+Re-swept on every run of the dataset (`Blueprint/latency/sweeps/sweep_fanout.sbatch`, job 3132327, 11 min; verdicts on
+Trillium `results/t0_5/sweep/sweep_fanout_verdicts.tsv`):
+
+- **Other runs that fire: 0 of 1492** (80 before the change).
+- **Own fault runs found: 0 of 6**, the same as before the change. This is not new and not caused by the change: since
+  01-12-2026 this blueprint uses the shared tool, whose bar is 2.0 times (raised from 1.35 after the 895-run sweep,
+  where 1.35 fired on 160 runs of 24 other problems). The six labelled runs rise 1.45 to 1.57 times, so the shipped
+  tool does not reach its verdict on them. The "6 of 6" above is the result of the 1.35 rule, which is no longer the
+  tool's rule. Open question Q-036.

@@ -44,6 +44,10 @@ None.
   _Why it matters:_ T0.8 review (13-12-2026). The design I tried (the program re-executes itself) gave no cold-start signal in C, Go or Python and dropped Java and Node, the languages the prediction is about. The registered design needs about half a day of recipe work plus a fresh GCP VM (the GCP project now reports billing off). B6 is the only candidate that could add a spare blueprint above 100.
   _Deferred. Default for now:_ B6 stays out: recorded as not tested in its registered form; the count stays at most 100 with no spare  
   GitHub issue #9
+- **Q-036** (needs: anyone; asked 2026-12-15 by claude)
+  Blueprint 23 (code_n_plus_one) finds 0 of its 6 own runs with the tool it ships: keep it in the 100, give it back its own rule, or count it as failing?
+  _Why it matters:_ Found in T0.5's re-sweep (15-12-2026), not caused by it. Since 01-12-2026 blueprints 23 and 50 share call_fanout.py; its bar was raised from 1.35 to 2.0 after the 895-run sweep (1.35 fired on 160 runs of 24 other problems). The six n_plus_one runs rise only 1.45-1.57 times, so the tool says NO on all six. Blueprint 23's RESULTS still reported 6 of 6 (the old 1.35 rule). Options: A keep and say so; B a separate rule for 23 at 1.35 with the new MIN_IN_KEPT condition and other guards, re-swept (it may still fire on Java services whose calls drift 1.4x); C count 23 as failing the evidence step (99 blueprints).
+  _Deferred. Default for now:_ Keep blueprint 23 in the set, with its status and RESULTS saying plainly that the shipped tool does not reach a verdict on its own runs; the count is then 99 blueprints with a working tool plus this one
 
 ## Answered or skipped (newest first)
 

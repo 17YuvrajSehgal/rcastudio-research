@@ -29,3 +29,17 @@ From the re-test after the sweep's fixes (01-12-2026): `call_fanout.py` on 895 r
 Own fault runs found: sockshop 5 of 5. Healthy twins and normal runs that fired: 0. Other problems' runs that fired: 0 (none).
 
 Changes made to the tool after the sweep, and why, are in its header and in `sweeps/results/FIXES.md`.
+
+## Sweep of all 1498 runs after the 14-12-2026 rule change (T0.5)
+
+`call_fanout.py` (one tool for blueprints 23 and 50) got one more condition, MIN_IN_KEPT: the client must still
+receive at least half the requests it received in the baseline (rule history in the tool's header). Before it, on the
+603 runs added since the 895-run sweep, the tool fired on 80 runs of 6 other problems, all on single-host v4 runs
+where every process shares 127.0.0.1: the test program stopped, the requests received fell 10-24x, and a helper's
+calls became "24x more calls per request" with no extra call made.
+Re-swept on every run of the dataset (`Blueprint/latency/sweeps/sweep_fanout.sbatch`, job 3132327, 11 min; verdicts on
+Trillium `results/t0_5/sweep/sweep_fanout_verdicts.tsv`):
+
+- **Own fault runs found: 5 of 5** (the --slower-ok rule), as before the change.
+- **Other runs that fire: 0 of 1493** (240 before the change: the 80 above and 160 on older problems, among them
+  svc_cpu_cap 15, retry_storm 15, rt_hog 15, listen_overflow 13, where the client also received far fewer requests).

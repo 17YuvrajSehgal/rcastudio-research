@@ -48,3 +48,16 @@ Counts are runs where the tool printed its "confirmed" line on a run of another 
   show how much this costs.
 - Fixing the loose tools means changing frozen v1.2 blueprints and re-running their own-family checks and sweeps
   (Q-035).
+
+## What was done after the owner's answer to Q-035 (15-12-2026)
+
+- **`call_fanout` (23, 50): fixed.** New condition MIN_IN_KEPT (the client still receives at least half the requests
+  of the baseline). Re-swept on all 1498 runs: blueprint 50 own 5 of 5, other runs 240 -> 0; blueprint 23 other runs
+  80 -> 0. No own run lost, no new run fires.
+- **Found on the way:** blueprint 23 finds 0 of its 6 own runs with the shared tool (bar 2.0 since 30-11-2026; its
+  runs rise 1.45-1.57 times). Not caused by this change. Question Q-036.
+- **`paced_calls` (55): not changed.** In its 32 runs the calls really are paced, by a wait of the client's own
+  (a lock held 5 ms, file calls of 8-10 ms, reclaim, a tracer); network events cannot tell that from a timer. Named
+  as a look-alike in blueprint 55 and its RESULTS.md.
+- The other tools in the table above are unchanged (true look-alikes or small counts).
+
