@@ -10,7 +10,7 @@
 
 **When to use this.** Requests slow down; CPU, locks and network are fine; the program writes a log or journal on each request.
 
-**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on all 1498 runs (43 other runs fired: io_cap 15; slow_device 15; anomaly_mem 7; svc_mem_cap 5; writeback_throttle 1). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -19,7 +19,9 @@
 Problems that look similar:
 
 - A slow network file system (blueprint 87): creates and removes slow down too.
-- A slow device (blueprint 65) and writeback throttling (blueprint 74): related; here the waits are the program's own synchronous writes.
+- A slow or capped device (blueprints 65, 66): the program's synchronous writes slow down in exactly the same way; those blueprints check the device and the I/O limit, so run them too.
+- Writeback throttling (blueprint 74): buffered writes wait at the dirty limit, not synchronous ones.
+- A system logger writing under memory pressure also shows slow writes: check that the slow writer is the program on the request path.
 
 ## Part 2. What you need
 
@@ -80,5 +82,5 @@ fault_type: slow_log_volume. Copy the VERDICT line. Fix: Move the log off the re
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 0 of 407 fired.
+- **On all 1498 runs:** 43 of the 1486 other runs fired (io_cap 15; slow_device 15; anomaly_mem 7; svc_mem_cap 5; writeback_throttle 1); each is named in RESULTS.md and the look-alikes above.
 - The bars and every later change are in the tool's header, with the reason.

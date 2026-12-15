@@ -9,8 +9,8 @@ confirms: Received packets go through much more kernel work each (thousands of n
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: Network latency and system CPU rise with no change in traffic; firewall or network policy rules were added.
-status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (0 of 407 fired). Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on
+  all 1498 runs (0 other runs fired). Not run by an agent yet.'
 background: '`netrx_cost.py` measures network receive softirq (NET_RX) runs, their total and mean time, now and before.
 
   '
@@ -100,5 +100,5 @@ report: 'fault_type: kernel_hot_path. Copy the VERDICT line. Fix: Shorten the ru
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
-- '**On the other new v4 runs:** 0 of 407 fired.'
+- '**On all 1498 runs:** 0 of the 1486 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

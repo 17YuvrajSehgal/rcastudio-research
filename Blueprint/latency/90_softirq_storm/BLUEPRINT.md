@@ -10,7 +10,7 @@
 
 **When to use this.** A program on one CPU slows down while its own work is unchanged; that CPU shows high softirq time.
 
-**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: softirq_storm. Copy the VERDICT line. Fix: Find and stop the flood's
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 0 of 407 fired.
+- **On all 1498 runs:** 0 of the 1486 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

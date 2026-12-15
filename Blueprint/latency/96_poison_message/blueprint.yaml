@@ -9,10 +9,10 @@ confirms: One queue item always fails; it is put back at the head and taken agai
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A queue stops draining; the consumer is busy and logs the same error again and again.
-status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (0 of 407 fired). Not run by an agent yet.'
-background: '`repeat_error.py` counts, per thread of a process seen in the baseline, write calls now and the process''s before,
-  and the share of the same size (the same line).
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on
+  all 1498 runs (0 other runs fired). Not run by an agent yet.'
+background: '`repeat_error.py` counts, per thread of a process seen in the baseline, message writes (16 bytes or more) now
+  and the process''s before, and the share of the same size (the same line).
 
   '
 lookalikes: 'A slow consumer (blueprint 64): the consumer works slowly but on new items, no repeated line.
@@ -28,7 +28,7 @@ tools:
     does: Cuts one slice with the events you name
     usage: extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'
   repeat_error.py:
-    does: Per thread, writes now and before and the share of the same size; the verdict
+    does: Per thread, message writes (16+ bytes) now and before and the share of the same size; the verdict
     usage: repeat_error.py <baseline_slice> <fault_slice> <secs>
 vars:
   EV: syscall_entry_write|sched_switch
@@ -100,6 +100,7 @@ report: 'fault_type: poison_message. Copy the VERDICT line. Fix: Move the failin
   '
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
-- '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
-- '**On the other new v4 runs:** 0 of 407 fired.'
+- '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired (before the post-sweep
+  change).'
+- '**On all 1498 runs:** 0 of the 1486 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

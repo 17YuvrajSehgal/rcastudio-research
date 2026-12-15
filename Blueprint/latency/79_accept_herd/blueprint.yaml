@@ -10,8 +10,8 @@ evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A pre-forked server uses much more CPU and context switches than its traffic needs, with no error visible to
   clients.
-status: 'Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and on the other new
-  v4 runs (0 of 411 fired). Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and swept on all 1498
+  runs (0 other runs fired). Not run by an agent yet.'
 background: '`accept_herd.py` counts, per process name, accept calls that took a connection and accept calls failing with
   EAGAIN (-11), and how many processes failed, now and before.
 
@@ -102,5 +102,5 @@ report: 'fault_type: accept_herd. Copy the VERDICT line. Fix: Register the liste
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 6 of 6** (c 3/3, python 3/3); healthy twins 0 of 2 fired; reversed 0 of 8 fired.'
-- '**On the other new v4 runs:** 0 of 411 fired.'
+- '**On all 1498 runs:** 0 of the 1490 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

@@ -10,7 +10,7 @@
 
 **When to use this.** Host CPU use climbs step by step although the workload is the same; many old processes of one kind are running.
 
-**Status.** Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of 5 fired) and on the other new v4 runs (0 of 399 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of 5 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: orphan_procs. Copy the VERDICT line. Fix: Stop the leftover processe
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.
-- **On the other new v4 runs:** 0 of 399 fired.
+- **On all 1498 runs:** 0 of the 1478 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

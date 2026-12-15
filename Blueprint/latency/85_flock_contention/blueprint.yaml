@@ -9,8 +9,8 @@ confirms: Workers take the same file lock (flock) around each request and the ho
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: Throughput falls and latency rises for workers that share a lock file, while CPU, disk and network are fine.
-status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (0 of 407 fired). Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on
+  all 1498 runs (0 other runs fired). Not run by an agent yet.'
 background: '`flock_wait.py` measures, per process seen in the baseline, flock calls and their mean time, now and before.
 
   '
@@ -100,5 +100,5 @@ report: 'fault_type: flock_contention. Copy the VERDICT line. Fix: Keep the lock
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
-- '**On the other new v4 runs:** 0 of 407 fired.'
+- '**On all 1498 runs:** 0 of the 1486 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

@@ -10,11 +10,11 @@
 
 **When to use this.** A program stops serving although it is alive, uses no CPU and its locks are free.
 
-**Status.** Calibrated on its own v4 runs (27 of 30 found: c 6/6, go 6/6, java 6/6, node 3/6, python 6/6; healthy twins 0 of 10 fired) and on the other new v4 runs (0 of 379 fired). Node's child setting is missed (3 runs): its wait for the child shows only as futex waits in the libuv pool, which count as idle (a measured limit). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (27 of 30 found: c 6/6, go 6/6, java 6/6, node 3/6, python 6/6; healthy twins 0 of 10 fired) and swept on all 1498 runs (0 other runs fired). Node's child setting is missed (3 runs): its wait for the child shows only as futex waits in the libuv pool, which count as idle (a measured limit). Not run by an agent yet.
 
 ## Part 1. Background
 
-`stuck_calls.py` finds, in one long slice, threads whose last event is a call's entry with no exit for 10 s or more, per process and call, and whether the process was working before.
+`stuck_calls.py` finds, in one long slice, threads whose last event is a call's entry with no exit for 10 s or more, per process and call, whether the process was working before, and whether its work then stopped (a process that goes on working is waiting on purpose).
 
 Problems that look similar:
 
@@ -27,7 +27,7 @@ Problems that look similar:
 |---|---|---|
 | `idx_summary.py` | Date, span, health | `idx_summary.py <trace_dir> [--rate SECONDS]` |
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
-| `stuck_calls.py` | In one long slice, threads hung in a non-idle call and whether their process was working; the verdict | `stuck_calls.py <long_slice> <secs>` |
+| `stuck_calls.py` | In one long slice, threads hung in a non-idle call, whether their process was working before and stopped after; the verdict | `stuck_calls.py <long_slice> <secs>` |
 
 `EV='syscall_(entry|exit)_'`
 
@@ -79,5 +79,5 @@ fault_type: stuck_call. Copy the VERDICT line. Fix: Find the other party the cal
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 27 of 30** (c 6/6, go 6/6, java 6/6, node 3/6, python 6/6); healthy twins 0 of 10 fired.
-- **On the other new v4 runs:** 0 of 379 fired.
+- **On all 1498 runs:** 0 of the 1458 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

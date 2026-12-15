@@ -3,7 +3,11 @@
 render BLUEPRINT.md (bp_render.py) and RESULTS.md. The status and measured lines come from the calibration tables
 (calibrate.py output, one .tsv per tool), so every number in the yaml traces to a file.
 
-    python3 make_blueprints.py <calib_dir> [sweep_summary.tsv]      run from the repo root
+    python3 make_blueprints.py <calib_dir> <sweep.tsv>[,<sweep_after_fix.tsv>...]      run from the repo root
+
+The numbers come from the sweep tables (sweep_t05_summary.py output: every run of the dataset, the same slices as the
+calibration); a later table replaces an earlier one for the tools it holds (a re-sweep after a fix). The calibration
+tables give only the reversed test (the suspect slice used as the baseline), which the sweep does not run.
 """
 import csv
 import os
@@ -15,7 +19,11 @@ from collections import Counter, defaultdict
 import yaml
 
 CALIB = sys.argv[1]
-SWEEP = sys.argv[2] if len(sys.argv) > 2 else None
+SWEEP = {}
+for _t in sys.argv[2].split(","):
+    for _r in csv.DictReader(open(_t, encoding="utf-8"), delimiter="\t"):
+        SWEEP[(_r["blueprint"], _r["run_id"])] = _r
+CHANGED = {94, 95, 96, 98}   # tools changed after the first sweep: their reversed test is from before the change
 
 # id: folder, tool, problem, title, class, confirms, when, background, lookalikes, EV, yes, no, fix, does
 BP = {
@@ -175,19 +183,19 @@ BP = {
  95: ("95_cache_stampede", "call_bursts.py", "cache_stampede", "a cache emptied all at once sends every request to the backend together (cache stampede)",
       "Dependencies (cache)", "Many cache entries expire or are flushed at the same time, so all requests miss together and hit the backend in a burst, again and again.",
       "A backend sees periodic load spikes and its latency rises inside them, while the front traffic is steady.",
-      "`call_bursts.py` counts, per process seen in the baseline, backend calls (connect, sendto, write) per second, the bursts among them and the baseline's busiest second.",
+      "`call_bursts.py` counts, per application process seen in the baseline (host services such as the DNS resolver and the container runtime are not counted), backend calls (connect, sendto, and write to a descriptor above 2) per second, the bursts among them and the baseline's busiest second.",
       "A retry storm (blueprint 61): calls repeat after failures, with errors.\nConnection churn (blueprint 45): steady extra connects, not bursts.",
       "syscall_entry_(connect|sendto|write)|sched_switch", "BACKEND CALLS COME IN STAMPEDES", "NO CALL BURSTS",
       "Spread cache expiry (jitter), refresh entries before they expire, let one request refill a key (request coalescing).",
-      "Per process, backend calls per second, bursts and the baseline peak; the verdict"),
+      "Per application process (host services not counted), backend calls per second, bursts and the baseline peak; the verdict"),
  96: ("96_poison_message", "repeat_error.py", "poison_message", "a consumer is stuck on one bad message, failing and retrying it without end (poison message)",
       "Dependencies (queue)", "One queue item always fails; it is put back at the head and taken again at once, so the consumer repeats the same failure and the queue behind it waits.",
       "A queue stops draining; the consumer is busy and logs the same error again and again.",
-      "`repeat_error.py` counts, per thread of a process seen in the baseline, write calls now and the process's before, and the share of the same size (the same line).",
+      "`repeat_error.py` counts, per thread of a process seen in the baseline, message writes (16 bytes or more) now and the process's before, and the share of the same size (the same line).",
       "A slow consumer (blueprint 64): the consumer works slowly but on new items, no repeated line.\nA retry storm (blueprint 61): retries go to a remote service.",
       "syscall_entry_write|sched_switch", "A CONSUMER REPEATS THE SAME FAILURE", "NO REPEATED FAILURE",
       "Move the failing item to a dead-letter queue after a few tries; fix the input or the bug it hits.",
-      "Per thread, writes now and before and the share of the same size; the verdict"),
+      "Per thread, message writes (16+ bytes) now and before and the share of the same size; the verdict"),
  97: ("97_audit_overhead", "audit_load.py", "audit_overhead", "an audit rule logs a large share of all system calls (audit overhead)",
       "Observability side effects", "A broad audit rule (all calls of a user, every file access) makes the kernel build a record for each match; kauditd and auditd become some of the busiest threads and every matched call costs more.",
       "The host's system CPU rises and many programs get a little slower; audit logs grow fast.",
@@ -200,11 +208,10 @@ BP = {
       "Memory (leak)", "The program takes a little more memory every second (mmap, brk) and returns none of it, while its work does not change.",
       "A process's memory grows steadily over minutes or hours until it hits a limit, with no change in load.",
       "`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, whether it grows steadily across the slice at a slow rate, and whether its work (scheduling activity) stayed the same.",
-      "Negative dentries (blueprint 84): kernel memory grows, the program's own does not.\nAn unbounded cache (blueprint 24): also growth; its blueprint tells a cache from a leak.
-Requests piling up in memory during a slowdown: the program grows while its work falls; this tool asks for the work unchanged. A consumer whose queue backs up while it keeps working looks the same: check whether a queue is growing.",
+      "Negative dentries (blueprint 84): kernel memory grows, the program's own does not.\nAn unbounded cache (blueprint 24): also growth; its blueprint tells a cache from a leak.\nRequests piling up in memory during a slowdown: the program grows while its work falls; this tool asks for the work unchanged. A consumer whose queue backs up while it keeps working looks the same: check whether a queue is growing.",
       "syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch", "A PROCESS KEEPS TAKING MEMORY AND NEVER RETURNS IT", "NO STEADY MEMORY GROWTH",
       "Find the allocation that is never freed (heap profiler on the running process); restart as a stopgap.",
-      "Per process, net memory growth now and before; the verdict"),
+      "Per process, net anonymous memory growth now and before, its steadiness and the process's work now and before; the verdict"),
  99: ("99_short_timeout", "wait_timeouts.py", "short_timeout", "a client's timeout is shorter than the time the service needs to answer",
       "Dependencies (timeouts)", "The client's request timeout is shorter than the service's normal answer time, so its waits end by timeout and the work is dropped although the service is healthy.",
       "A client reports timeouts against a service that is healthy and answers within its normal time.",
@@ -216,11 +223,11 @@ Requests piling up in memory during a slowdown: the program grows while its work
  94: ("94_stuck_call", "stuck_calls.py", "stuck_call", "a program's threads are stuck in a call that never returns (waiting on a local object no one will serve)",
       "Process lifecycle (blocked calls)", "Worker threads entered a call that waits for another party (opening a FIFO with no writer, waiting for a child that never exits, reading a pipe no one closes); that party never comes, so the calls never return and the workers stop.",
       "A program stops serving although it is alive, uses no CPU and its locks are free.",
-      "`stuck_calls.py` finds, in one long slice, threads whose last event is a call's entry with no exit for 10 s or more, per process and call, and whether the process was working before.",
+      "`stuck_calls.py` finds, in one long slice, threads whose last event is a call's entry with no exit for 10 s or more, per process and call, whether the process was working before, and whether its work then stopped (a process that goes on working is waiting on purpose).",
       "A deadlock (blueprint 14): the threads wait in futex on locks.\nA dependency outage (blueprint 15): the threads wait for a remote peer (recvfrom).",
       "syscall_(entry|exit)_", "THREADS ARE STUCK IN A CALL THAT NEVER RETURNS", "NO STUCK CALLS",
       "Find the other party the call waits for (the FIFO's writer, the child) and fix it; give such calls a timeout (non-blocking open, waitpid with WNOHANG, poll with a timeout).",
-      "In one long slice, threads hung in a non-idle call and whether their process was working; the verdict"),
+      "In one long slice, threads hung in a non-idle call, whether their process was working before and stopped after; the verdict"),
 }
 CLASS = {}
 
@@ -234,28 +241,32 @@ def calib(tool):
 
 def numbers(bp):
     folder, tool, prob, *_ , yes, no, fix, does = BP[bp]
-    rows = calib(tool)
-    fire = re.compile("^" + re.escape(yes))
-    own = [r for r in rows if r[1] == prob and r[2] == "fault" and r[3] == "forward"]
+    rows = [r for (b, _), r in SWEEP.items() if b == str(bp)]
+    own = [r for r in rows if r["problem"] == prob and r["mode"] == "fault"]
     found = Counter(); total = Counter()
     for r in own:
-        lang = r[0].split("__")[1].split("-")[1]
-        total[lang] += 1; found[lang] += bool(fire.search(r[4]))
-    healthy = [r for r in rows if r[1] == prob and r[2] == "healthy" and r[3] == "forward"]
-    rev = [r for r in rows if r[1] == prob and r[3] == "reversed"]
-    other = [r for r in rows if r[1] != prob and r[3] == "forward"]
-    return (found, total, sum(bool(fire.search(r[4])) for r in healthy), len(healthy),
-            sum(bool(fire.search(r[4])) for r in rev), len(rev), sum(bool(fire.search(r[4])) for r in other), len(other), own)
+        lang = r["run_id"].split("__")[1].split("-")[1]
+        total[lang] += 1; found[lang] += r["fired"] == "1"
+    healthy = [r for r in rows if r["problem"] == prob and r["mode"] != "fault"]
+    other = [r for r in rows if r["problem"] != prob]
+    fired_other = [r for r in other if r["fired"] == "1"]
+    fire = re.compile("^" + re.escape(yes))
+    rev = [r for r in calib(tool) if r[1] == prob and r[3] == "reversed"]
+    return (found, total, sum(r["fired"] == "1" for r in healthy), len(healthy),
+            sum(bool(fire.search(r[4])) for r in rev), len(rev), len(fired_other), len(other), own, healthy, fired_other)
 
 
 def write(bp, note):
     folder, tool, prob, title, pclass, confirms, when, background, looks, ev, yes, no, fix, does = BP[bp]
-    found, total, hf, hn, rf, rn, of, on, own = numbers(bp)
+    found, total, hf, hn, rf, rn, of, on, own, healthy, fired_other = numbers(bp)
     nf, nt = sum(found.values()), sum(total.values())
     langs = ", ".join(f"{l} {found[l]}/{total[l]}" for l in sorted(total))
     long = bp == 94
-    status = (f"Calibrated on its own v4 runs ({nf} of {nt} found: {langs}; healthy twins {hf} of {hn} fired) and on the other "
-              f"new v4 runs ({of} of {on} fired). " + (note or "") + "Not run by an agent yet.")
+    by_prob = Counter(r["problem"] or "normal" for r in fired_other)
+    probs = "; ".join(f"{p} {n}" for p, n in by_prob.most_common())
+    status = (f"Calibrated on its own v4 runs ({nf} of {nt} found: {langs}; healthy twins {hf} of {hn} fired) and swept on all "
+              f"{on + nt + hn} runs ({of} other runs fired" + (f": {probs}" if of else "") + "). " + (note or "") +
+              "Not run by an agent yet.")
     measure_sugg = ([f"extract_slice.sh $TRACE <day> <fault_time> 60 $WORK/s.txt $EV", f"{tool} $WORK/s.txt 60"] if long else
                     [f"extract_slice.sh $TRACE <day> <base_time> 20 $WORK/b.txt $EV",
                      f"extract_slice.sh $TRACE <day> <fault_time> 20 $WORK/f.txt $EV", f"{tool} $WORK/b.txt $WORK/f.txt 20"])
@@ -301,8 +312,9 @@ def write(bp, note):
         },
         "report": f"fault_type: {prob}. Copy the VERDICT line. Fix: {fix}\n",
         "measured": ["Per-run lines: `RESULTS.md` next to this file.",
-                     f"**Own runs: {nf} of {nt}** ({langs}); healthy twins {hf} of {hn} fired" + ("" if long else f"; reversed {rf} of {rn} fired") + ".",
-                     f"**On the other new v4 runs:** {of} of {on} fired.",
+                     f"**Own runs: {nf} of {nt}** ({langs}); healthy twins {hf} of {hn} fired" + ("" if long else f"; reversed {rf} of {rn} fired"
+                     + (" (before the post-sweep change)" if bp in CHANGED else "")) + ".",
+                     f"**On all {on + nt + hn} runs:** {of} of the {on} other runs fired" + (f" ({probs}); each is named in RESULTS.md and the look-alikes above" if of else "") + ".",
                      "The bars and every later change are in the tool's header, with the reason."],
     }
     head = f"# Blueprint {bp} as a structure (13-12-2026, T0.5). The source of BLUEPRINT.md (bp_render.py) and of the agent's steps.\n\n"
@@ -310,19 +322,24 @@ def write(bp, note):
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(head + yaml.safe_dump(y, sort_keys=False, allow_unicode=True, width=120))
     # RESULTS.md: every own and healthy run's verdict line
-    res = [f"# Blueprint {bp} results (tool only, 13-12-2026)\n",
-           f"Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language) "
-           f"and on the other new v4 runs of T0.1 and T0.8 (419 in all). " +
+    res = [f"# Blueprint {bp} results (tool only, 13-12-2026; sweep 14-12-2026)\n",
+           f"Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language), "
+           f"then swept on every run of the dataset ({on + nt + hn}: v2, v3 and v4, the healthy twins and the normal runs). " +
            ("One 60 s slice from 20 s before the injection. " if long else "Slices: 20 s from 40 s before the injection (baseline) and from 30 s after it (suspect). ") +
            "Tool only, no agent yet. Every change to the tool after a test is in its header, with the reason.\n",
            f"**Own fault runs found: {nf} of {nt}** ({langs}). **Healthy twins fired: {hf} of {hn}.** " +
-           ("" if long else f"Reversed (the suspect slice as the baseline): {rf} of {rn} fired. ") + f"Other new runs that fired: {of} of {on}.\n",
+           ("" if long else f"Reversed (the suspect slice as the baseline, calibration{', before the post-sweep change' if bp in CHANGED else ''}): {rf} of {rn} fired. ") +
+           f"**Other runs that fired: {of} of {on}**" + (f" ({probs})" if of else "") + ".\n",
            (note + "\n") if note else "",
            f"| run | `{tool}` |", "|---|---|"]
-    rows = calib(tool)
-    for r in sorted((r for r in rows if r[1] == prob and r[3] == "forward"), key=lambda r: (r[2] != "fault", r[0])):
-        short = "__".join(r[0].split("__")[1:]).replace("controlled-", "").replace("__default", "")
-        res.append(f"| {short} | {r[4].replace('|', '/')} |")
+    for r in sorted(own + healthy, key=lambda r: (r["mode"] != "fault", r["run_id"])):
+        short = "__".join(r["run_id"].split("__")[1:]).replace("controlled-", "").replace("__default", "")
+        res.append(f"| {short} | {r['verdict'].replace('|', '/')} |")
+    if fired_other:
+        res += ["", f"Other runs that fired in the sweep ({of}); each is a look-alike in the blueprint or a reason in the tool's header:", "",
+                "| run | problem | verdict |", "|---|---|---|"]
+        for r in sorted(fired_other, key=lambda r: (r["problem"], r["run_id"])):
+            res.append(f"| {r['run_id']} | {r['problem'] or 'normal'} | {r['verdict'].replace('|', '/')[:240]} |")
     open(f"Blueprint/latency/{folder}/RESULTS.md", "w", encoding="utf-8", newline="\n").write("\n".join(res) + "\n")
     subprocess.run([sys.executable, "Blueprint/agent/bp_render.py", path], check=False)
     return nf, nt
@@ -330,7 +347,7 @@ def write(bp, note):
 
 NOTES = {
     78: "Node misses all 3: Ubuntu's libuv sends Node's file operations through io_uring and the kernel profile has no io_uring events, so the failing creates are not in the trace (a data limit, not a bar). ",
-    97: "C fault run 3 has no readable suspect slice: the trace reader stops 7 s after the injection on a corrupt record (no event record class with ID 65533), at the heaviest audit load; a data defect of that run. ",
+    97: "C fault run 3 has a corrupt record 7 s after the injection (no event record class with ID 65533): reading its trace from the start stops there, so the calibration saw an empty suspect slice; the sweep cut its slices through the trace index, which skips that packet, and found it. Cut this run through the index (extract_slice.sh does). ",
     99: "Go and Node keep request deadlines in event-loop timers, so their waits end by timeout fault or not; this tool cannot see them (a measured limit). Calibrated on slices cut without sched_switch; the other system calls in them named the processes. ",
     94: "Node's child setting is missed (3 runs): its wait for the child shows only as futex waits in the libuv pool, which count as idle (a measured limit). ",
     95: "Go fault run 3 is missed: its steady socket writes (median 135 a second) make its bursts only x2.8 the median; not tuned further, a looser bar would fit this one run. ",

@@ -10,7 +10,7 @@ evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: Messages, metrics or log lines sent over UDP go missing, with no error on either side and nothing slow.
 status: 'Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of
-  5 fired) and on the other new v4 runs (0 of 399 fired). Not run by an agent yet.'
+  5 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.'
 background: '`udp_drop.py` counts udp_fail_queue_rcv_skb events (a datagram dropped at a full socket) per destination port,
   now and before.
 
@@ -101,5 +101,5 @@ report: 'fault_type: udp_drops. Copy the VERDICT line. Fix: Raise the socket''s 
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
-- '**On the other new v4 runs:** 0 of 399 fired.'
+- '**On all 1498 runs:** 0 of the 1478 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

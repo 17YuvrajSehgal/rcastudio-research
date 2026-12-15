@@ -10,7 +10,7 @@
 
 **When to use this.** A program's system CPU and page faults are high for its work, its memory stays flat, and nothing else changed.
 
-**Status.** Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and on the other new v4 runs (0 of 411 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and swept on all 1498 runs (6 other runs fired: gc_pause 3; fd_exhaustion 2; svc_net 1). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -20,6 +20,7 @@ Problems that look similar:
 
 - Thread churn (a thread per request): each finished thread's stack is returned, from thousands of threads, not a few.
 - Memory pressure (blueprints 67, 83): the kernel reclaims, the program does not hand memory back itself.
+- A garbage-collected runtime returning heap after its collections (blueprint 62; a busy Go or Node.js service): the trace looks the same; check whether the returns follow collections or requests.
 
 ## Part 2. What you need
 
@@ -80,5 +81,5 @@ fault_type: trim_storm. Copy the VERDICT line. Fix: Raise the allocator's trim a
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 6 of 6** (c 3/3, python 3/3); healthy twins 0 of 2 fired; reversed 0 of 8 fired.
-- **On the other new v4 runs:** 0 of 411 fired.
+- **On all 1498 runs:** 6 of the 1490 other runs fired (gc_pause 3; fd_exhaustion 2; svc_net 1); each is named in RESULTS.md and the look-alikes above.
 - The bars and every later change are in the tool's header, with the reason.

@@ -10,7 +10,7 @@
 
 **When to use this.** A containerised program slows down, its memory sits just at a limit, and there are no OOM kills.
 
-**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on all 1498 runs (27 other runs fired: mem_cap 15; page_cache_stolen 9; swap_thrash 3). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -18,8 +18,8 @@
 
 Problems that look similar:
 
-- A hard memory limit (blueprint 4): the same reclaim, but the OOM killer ends processes; this tool stands aside when it sees kills.
-- Page cache stolen (blueprint 67): reclaim by another process or kswapd, not in the program's threads.
+- A hard memory limit (blueprint 4): the same reclaim, but the OOM killer ends processes; this tool stands aside when it sees kills. A hard limit that reclaims WITHOUT killing looks the same: then the trace cannot tell memory.high from memory.max; read the group's memory.high and memory.max.
+- Page cache pushed out or swap thrashing inside the group (blueprints 67, 68): the same reclaim appears in the program's threads; those blueprints check who pushes and whether pages go to swap.
 
 ## Part 2. What you need
 
@@ -80,5 +80,5 @@ fault_type: mem_high. Copy the VERDICT line. Fix: Raise memory.high for the grou
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 0 of 407 fired.
+- **On all 1498 runs:** 27 of the 1486 other runs fired (mem_cap 15; page_cache_stolen 9; swap_thrash 3); each is named in RESULTS.md and the look-alikes above.
 - The bars and every later change are in the tool's header, with the reason.

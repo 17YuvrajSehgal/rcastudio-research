@@ -1,8 +1,8 @@
-# Blueprint 87 results (tool only, 13-12-2026)
+# Blueprint 87 results (tool only, 13-12-2026; sweep 14-12-2026)
 
-Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language) and on the other new v4 runs of T0.1 and T0.8 (419 in all). Slices: 20 s from 40 s before the injection (baseline) and from 30 s after it (suspect). Tool only, no agent yet. Every change to the tool after a test is in its header, with the reason.
+Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language), then swept on every run of the dataset (1498: v2, v3 and v4, the healthy twins and the normal runs). Slices: 20 s from 40 s before the injection (baseline) and from 30 s after it (suspect). Tool only, no agent yet. Every change to the tool after a test is in its header, with the reason.
 
-**Own fault runs found: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3). **Healthy twins fired: 0 of 5.** Reversed (the suspect slice as the baseline): 0 of 20 fired. Other new runs that fired: 0 of 399.
+**Own fault runs found: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3). **Healthy twins fired: 0 of 5.** Reversed (the suspect slice as the baseline, calibration): 0 of 20 fired. **Other runs that fired: 0 of 1478**.
 
 
 | run | `fs_call_wait.py` |
@@ -23,7 +23,7 @@ Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault 
 | python__fault__r2 | FILE CALLS WAIT ON A SLOW FILE SYSTEM: python3 (pid 581568) made 815 file calls in 20 s taking 55.3 ms on average (1.22 ms before, x45); most time in unlink 26.3 s, openat 18.7 s |
 | python__fault__r3 | FILE CALLS WAIT ON A SLOW FILE SYSTEM: python3 (pid 595834) made 818 file calls in 20 s taking 54.9 ms on average (1.39 ms before, x40); most time in unlink 26.3 s, openat 18.6 s |
 | c__healthy__r1 | NO SLOW FILE CALLS (most: google_guest_ag (pid 952) 16 file calls at 0.01 ms, 0.006 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |
-| go__healthy__r1 | NO SLOW FILE CALLS (most: google_guest_ag (pid 952) 16 file calls at 0.01 ms, 0.006 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |
+| go__healthy__r1 | NO SLOW FILE CALLS (most: systemd (pid 1) 42 file calls at 0.01 ms, 0.007 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |
 | java__healthy__r1 | NO SLOW FILE CALLS (most: google_guest_ag (pid 952) 16 file calls at 0.01 ms, 0.006 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |
 | node__healthy__r1 | NO SLOW FILE CALLS (most: rs:main Q:Reg (pid 31126) 10 file calls at 0.00 ms, 0.002 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |
 | python__healthy__r1 | NO SLOW FILE CALLS (most: python3 (pid 610108) 1800 file calls at 1.55 ms, 1.320 ms before; the bars are 50 calls, 10 ms mean, x5 the baseline) |

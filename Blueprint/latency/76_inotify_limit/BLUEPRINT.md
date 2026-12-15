@@ -10,7 +10,7 @@
 
 **When to use this.** File watching (config reload, hot reload, log tailing, a file sync) stops working with 'no space left on device' while the disk is fine.
 
-**Status.** Calibrated on its own v4 runs (12 of 12 found: c 3/3, go 3/3, node 3/3, python 3/3; healthy twins 0 of 4 fired) and on the other new v4 runs (0 of 403 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (12 of 12 found: c 3/3, go 3/3, node 3/3, python 3/3; healthy twins 0 of 4 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: inotify_limit. Copy the VERDICT line. Fix: Find the process holding 
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 12 of 12** (c 3/3, go 3/3, node 3/3, python 3/3); healthy twins 0 of 4 fired; reversed 0 of 16 fired.
-- **On the other new v4 runs:** 0 of 403 fired.
+- **On all 1498 runs:** 0 of the 1482 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

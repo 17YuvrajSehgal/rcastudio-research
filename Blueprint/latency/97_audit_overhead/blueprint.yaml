@@ -9,10 +9,11 @@ confirms: A broad audit rule (all calls of a user, every file access) makes the 
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: The host's system CPU rises and many programs get a little slower; audit logs grow fast.
-status: 'Calibrated on its own v4 runs (14 of 15 found: c 2/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of
-  5 fired) and on the other new v4 runs (0 of 399 fired). C fault run 3 has no readable suspect slice: the trace reader stops
-  7 s after the injection on a corrupt record (no event record class with ID 65533), at the heaviest audit load; a data defect
-  of that run. Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of
+  5 fired) and swept on all 1498 runs (0 other runs fired). C fault run 3 has a corrupt record 7 s after the injection (no
+  event record class with ID 65533): reading its trace from the start stops there, so the calibration saw an empty suspect
+  slice; the sweep cut its slices through the trace index, which skips that packet, and found it. Cut this run through the
+  index (extract_slice.sh does). Not run by an agent yet.'
 background: '`audit_load.py` counts events and CPU time of the audit threads (kauditd, auditd), now and before.
 
   '
@@ -101,6 +102,6 @@ report: 'fault_type: audit_overhead. Copy the VERDICT line. Fix: Narrow the audi
   '
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
-- '**Own runs: 14 of 15** (c 2/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
-- '**On the other new v4 runs:** 0 of 399 fired.'
+- '**Own runs: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
+- '**On all 1498 runs:** 0 of the 1478 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

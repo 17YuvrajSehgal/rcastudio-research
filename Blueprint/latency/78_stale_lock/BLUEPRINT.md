@@ -10,7 +10,7 @@
 
 **When to use this.** Jobs or workers wait for a lock forever, or report 'lock held', although the process that took it is gone.
 
-**Status.** Calibrated on its own v4 runs (12 of 15 found: c 3/3, go 3/3, java 3/3, node 0/3, python 3/3; healthy twins 0 of 5 fired) and on the other new v4 runs (0 of 399 fired). Node misses all 3: Ubuntu's libuv sends Node's file operations through io_uring and the kernel profile has no io_uring events, so the failing creates are not in the trace (a data limit, not a bar). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (12 of 15 found: c 3/3, go 3/3, java 3/3, node 0/3, python 3/3; healthy twins 0 of 5 fired) and swept on all 1498 runs (0 other runs fired). Node misses all 3: Ubuntu's libuv sends Node's file operations through io_uring and the kernel profile has no io_uring events, so the failing creates are not in the trace (a data limit, not a bar). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: stale_lock. Copy the VERDICT line. Fix: Remove the stale lock file a
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 12 of 15** (c 3/3, go 3/3, java 3/3, node 0/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.
-- **On the other new v4 runs:** 0 of 399 fired.
+- **On all 1498 runs:** 0 of the 1478 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

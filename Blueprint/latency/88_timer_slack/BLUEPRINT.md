@@ -10,7 +10,7 @@
 
 **When to use this.** A periodic task runs late or irregularly by a fixed amount, with an idle CPU and no lock or I/O wait.
 
-**Status.** Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and on the other new v4 runs (0 of 411 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: timer_slack. Copy the VERDICT line. Fix: Reset the timer slack (prct
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 6 of 6** (c 3/3, python 3/3); healthy twins 0 of 2 fired; reversed 0 of 8 fired.
-- **On the other new v4 runs:** 0 of 411 fired.
+- **On all 1498 runs:** 0 of the 1490 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

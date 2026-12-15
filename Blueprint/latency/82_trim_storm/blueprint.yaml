@@ -9,8 +9,8 @@ confirms: 'The allocator returns freed memory at once (glibc M_TRIM_THRESHOLD 0,
 evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A program's system CPU and page faults are high for its work, its memory stays flat, and nothing else changed.
-status: 'Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and on the other new
-  v4 runs (0 of 411 fired). Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (6 of 6 found: c 3/3, python 3/3; healthy twins 0 of 2 fired) and swept on all 1498
+  runs (6 other runs fired: gc_pause 3; fd_exhaustion 2; svc_net 1). Not run by an agent yet.'
 background: '`trim_rate.py` counts, per process seen in the baseline, madvise and munmap calls now and before, and the share
   from its 4 busiest threads.
 
@@ -19,6 +19,9 @@ lookalikes: 'Thread churn (a thread per request): each finished thread''s stack 
   a few.
 
   Memory pressure (blueprints 67, 83): the kernel reclaims, the program does not hand memory back itself.
+
+  A garbage-collected runtime returning heap after its collections (blueprint 62; a busy Go or Node.js service): the trace
+  looks the same; check whether the returns follow collections or requests.
 
   '
 tools:
@@ -102,5 +105,6 @@ report: 'fault_type: trim_storm. Copy the VERDICT line. Fix: Raise the allocator
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 6 of 6** (c 3/3, python 3/3); healthy twins 0 of 2 fired; reversed 0 of 8 fired.'
-- '**On the other new v4 runs:** 0 of 411 fired.'
+- '**On all 1498 runs:** 6 of the 1490 other runs fired (gc_pause 3; fd_exhaustion 2; svc_net 1); each is named in RESULTS.md
+  and the look-alikes above.'
 - The bars and every later change are in the tool's header, with the reason.

@@ -10,8 +10,8 @@ evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: A program fails to start work that needs a semaphore or shared lock, with 'no space left on device' although
   the disk is fine.
-status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other
-  new v4 runs (0 of 407 fired). Not run by an agent yet.'
+status: 'Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on
+  all 1498 runs (0 other runs fired). Not run by an agent yet.'
 background: '`sem_fail.py` counts, per process seen in the baseline, semget calls failing with ENOSPC (-28), now and before.
 
   '
@@ -101,5 +101,5 @@ report: 'fault_type: sem_leak. Copy the VERDICT line. Fix: Remove the leaked set
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.'
-- '**On the other new v4 runs:** 0 of 407 fired.'
+- '**On all 1498 runs:** 0 of the 1486 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

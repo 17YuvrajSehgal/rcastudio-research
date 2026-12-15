@@ -10,7 +10,7 @@ evidence: An LTTng kernel trace only
 not_used: Logs, metrics, spans, source code
 when_to_use: File-heavy work slows down; creates and removes take tens of ms; the local disk is idle.
 status: 'Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of
-  5 fired) and on the other new v4 runs (0 of 399 fired). Not run by an agent yet.'
+  5 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.'
 background: '`fs_call_wait.py` measures, per process seen in the baseline, its namespace calls (openat, creat, unlink, rename,
   mkdir) and their mean time, now and before.
 
@@ -101,5 +101,5 @@ report: 'fault_type: slow_network_fs. Copy the VERDICT line. Fix: Check the file
 measured:
 - 'Per-run lines: `RESULTS.md` next to this file.'
 - '**Own runs: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.'
-- '**On the other new v4 runs:** 0 of 399 fired.'
+- '**On all 1498 runs:** 0 of the 1478 other runs fired.'
 - The bars and every later change are in the tool's header, with the reason.

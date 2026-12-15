@@ -10,7 +10,7 @@
 
 **When to use this.** A client reports timeouts against a service that is healthy and answers within its normal time.
 
-**Status.** Calibrated on its own v4 runs (9 of 15 found: c 3/3, go 0/3, java 3/3, node 0/3, python 3/3; healthy twins 0 of 5 fired) and on the other new v4 runs (0 of 399 fired). Go and Node keep request deadlines in event-loop timers, so their waits end by timeout fault or not; this tool cannot see them (a measured limit). Calibrated on slices cut without sched_switch; the other system calls in them named the processes. Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 15 found: c 3/3, go 0/3, java 3/3, node 0/3, python 3/3; healthy twins 0 of 5 fired) and swept on all 1498 runs (0 other runs fired). Go and Node keep request deadlines in event-loop timers, so their waits end by timeout fault or not; this tool cannot see them (a measured limit). Calibrated on slices cut without sched_switch; the other system calls in them named the processes. Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -80,5 +80,5 @@ fault_type: short_timeout. Copy the VERDICT line. Fix: Set the client's timeout 
 
 - Per-run lines: `RESULTS.md` next to this file.
 - **Own runs: 9 of 15** (c 3/3, go 0/3, java 3/3, node 0/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.
-- **On the other new v4 runs:** 0 of 399 fired.
+- **On all 1498 runs:** 0 of the 1478 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

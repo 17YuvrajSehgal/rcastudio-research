@@ -10,7 +10,7 @@
 
 **When to use this.** The host's system CPU rises and many programs get a little slower; audit logs grow fast.
 
-**Status.** Calibrated on its own v4 runs (14 of 15 found: c 2/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of 5 fired) and on the other new v4 runs (0 of 399 fired). C fault run 3 has no readable suspect slice: the trace reader stops 7 s after the injection on a corrupt record (no event record class with ID 65533), at the heaviest audit load; a data defect of that run. Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (15 of 15 found: c 3/3, go 3/3, java 3/3, node 3/3, python 3/3; healthy twins 0 of 5 fired) and swept on all 1498 runs (0 other runs fired). C fault run 3 has a corrupt record 7 s after the injection (no event record class with ID 65533): reading its trace from the start stops there, so the calibration saw an empty suspect slice; the sweep cut its slices through the trace index, which skips that packet, and found it. Cut this run through the index (extract_slice.sh does). Not run by an agent yet.
 
 ## Part 1. Background
 
@@ -79,6 +79,6 @@ fault_type: audit_overhead. Copy the VERDICT line. Fix: Narrow the audit rule (a
 ## Part 4. Measured, and limits
 
 - Per-run lines: `RESULTS.md` next to this file.
-- **Own runs: 14 of 15** (c 2/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.
-- **On the other new v4 runs:** 0 of 399 fired.
+- **Own runs: 15 of 15** (c 3/3, go 3/3, java 3/3, node 3/3, python 3/3); healthy twins 0 of 5 fired; reversed 0 of 20 fired.
+- **On all 1498 runs:** 0 of the 1478 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.

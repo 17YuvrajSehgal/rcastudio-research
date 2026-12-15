@@ -10,16 +10,17 @@
 
 **When to use this.** A process's memory grows steadily over minutes or hours until it hits a limit, with no change in load.
 
-**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on all 1498 runs (5 other runs fired: mtu_blackhole 2; slow_consumer 2; svc_mem_cap 1). Not run by an agent yet.
 
 ## Part 1. Background
 
-`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, and whether it grows steadily across the slice at a slow rate.
+`mem_growth.py` sums, per process seen in the baseline, anonymous memory mapped minus memory unmapped plus heap growth, now and before, whether it grows steadily across the slice at a slow rate, and whether its work (scheduling activity) stayed the same.
 
 Problems that look similar:
 
 - Negative dentries (blueprint 84): kernel memory grows, the program's own does not.
 - An unbounded cache (blueprint 24): also growth; its blueprint tells a cache from a leak.
+- Requests piling up in memory during a slowdown: the program grows while its work falls; this tool asks for the work unchanged. A consumer whose queue backs up while it keeps working looks the same: check whether a queue is growing.
 
 ## Part 2. What you need
 
@@ -27,7 +28,7 @@ Problems that look similar:
 |---|---|---|
 | `idx_summary.py` | Date, span, health | `idx_summary.py <trace_dir> [--rate SECONDS]` |
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
-| `mem_growth.py` | Per process, net memory growth now and before; the verdict | `mem_growth.py <baseline_slice> <fault_slice> <secs>` |
+| `mem_growth.py` | Per process, net anonymous memory growth now and before, its steadiness and the process's work now and before; the verdict | `mem_growth.py <baseline_slice> <fault_slice> <secs>` |
 
 `EV='syscall_(entry|exit)_(mmap|munmap|brk)|sched_switch'`
 
@@ -79,6 +80,6 @@ fault_type: slow_memory_leak. Copy the VERDICT line. Fix: Find the allocation th
 ## Part 4. Measured, and limits
 
 - Per-run lines: `RESULTS.md` next to this file.
-- **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 0 of 407 fired.
+- **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired (before the post-sweep change).
+- **On all 1498 runs:** 5 of the 1486 other runs fired (mtu_blackhole 2; slow_consumer 2; svc_mem_cap 1); each is named in RESULTS.md and the look-alikes above.
 - The bars and every later change are in the tool's header, with the reason.

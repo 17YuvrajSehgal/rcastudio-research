@@ -1,8 +1,8 @@
-# Blueprint 76 results (tool only, 13-12-2026)
+# Blueprint 76 results (tool only, 13-12-2026; sweep 14-12-2026)
 
-Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language) and on the other new v4 runs of T0.1 and T0.8 (419 in all). Slices: 20 s from 40 s before the injection (baseline) and from 30 s after it (suspect). Tool only, no agent yet. Every change to the tool after a test is in its header, with the reason.
+Tested on Trillium on its own v4 runs (controlled tier: small programs; 3 fault runs and 1 healthy twin per language), then swept on every run of the dataset (1498: v2, v3 and v4, the healthy twins and the normal runs). Slices: 20 s from 40 s before the injection (baseline) and from 30 s after it (suspect). Tool only, no agent yet. Every change to the tool after a test is in its header, with the reason.
 
-**Own fault runs found: 12 of 12** (c 3/3, go 3/3, node 3/3, python 3/3). **Healthy twins fired: 0 of 4.** Reversed (the suspect slice as the baseline): 0 of 16 fired. Other new runs that fired: 0 of 403.
+**Own fault runs found: 12 of 12** (c 3/3, go 3/3, node 3/3, python 3/3). **Healthy twins fired: 0 of 4.** Reversed (the suspect slice as the baseline, calibration): 0 of 16 fired. **Other runs that fired: 0 of 1482**.
 
 
 | run | `watch_fail.py` |

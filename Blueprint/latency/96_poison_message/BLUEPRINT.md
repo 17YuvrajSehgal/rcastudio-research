@@ -10,11 +10,11 @@
 
 **When to use this.** A queue stops draining; the consumer is busy and logs the same error again and again.
 
-**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and on the other new v4 runs (0 of 407 fired). Not run by an agent yet.
+**Status.** Calibrated on its own v4 runs (9 of 9 found: c 3/3, go 3/3, python 3/3; healthy twins 0 of 3 fired) and swept on all 1498 runs (0 other runs fired). Not run by an agent yet.
 
 ## Part 1. Background
 
-`repeat_error.py` counts, per thread of a process seen in the baseline, write calls now and the process's before, and the share of the same size (the same line).
+`repeat_error.py` counts, per thread of a process seen in the baseline, message writes (16 bytes or more) now and the process's before, and the share of the same size (the same line).
 
 Problems that look similar:
 
@@ -27,7 +27,7 @@ Problems that look similar:
 |---|---|---|
 | `idx_summary.py` | Date, span, health | `idx_summary.py <trace_dir> [--rate SECONDS]` |
 | `extract_slice.sh` | Cuts one slice with the events you name | `extract_slice.sh <trace_dir> <date> <time> <secs> <out> '<regex>'` |
-| `repeat_error.py` | Per thread, writes now and before and the share of the same size; the verdict | `repeat_error.py <baseline_slice> <fault_slice> <secs>` |
+| `repeat_error.py` | Per thread, message writes (16+ bytes) now and before and the share of the same size; the verdict | `repeat_error.py <baseline_slice> <fault_slice> <secs>` |
 
 `EV='syscall_entry_write|sched_switch'`
 
@@ -79,6 +79,6 @@ fault_type: poison_message. Copy the VERDICT line. Fix: Move the failing item to
 ## Part 4. Measured, and limits
 
 - Per-run lines: `RESULTS.md` next to this file.
-- **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired.
-- **On the other new v4 runs:** 0 of 407 fired.
+- **Own runs: 9 of 9** (c 3/3, go 3/3, python 3/3); healthy twins 0 of 3 fired; reversed 0 of 12 fired (before the post-sweep change).
+- **On all 1498 runs:** 0 of the 1486 other runs fired.
 - The bars and every later change are in the tool's header, with the reason.
