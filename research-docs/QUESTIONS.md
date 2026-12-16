@@ -5,7 +5,15 @@ Blocking questions must be answered (or skipped with a reason) before work chang
 
 ## Open, blocking
 
-None.
+- **Q-038** [blocking] (needs: anyone; asked 2026-12-16 by claude)
+  Which papers of round r2 (thresholds) to fetch and read?
+  _Why it matters:_ Decides what is read before the threshold method (Q-037, option A) is written into the plan.
+  _What was found:_ 35 candidates; Tier 1 = 14 (rule-set thresholds from normal data: SPOT, conformal p-values, Alves 2010, Bodik 2010, FBDetect; sensitivity: Arcelli 2014; evaluation criticism: Kim 2022, Fang 2026, Sarfraz 2024; transfer: Lyu 2021, NSDI 2025 slow-fault paper); 4 of the 14 have no open PDF
+  _Where it comes from:_ [research-docs/literature/candidates-r2-thresholds.md](literature/candidates-r2-thresholds.md)
+  - option **Core 8**: the Tier 1 papers that decide the method (rows 1, 3, 4, 5, 6, 7, 8, 13): about 1-1.5M tokens; 3 need a manual download (6, 8, 13 or its open TOCS version)
+  - option **Tier 1, all 14**: about 1.5-2.5M tokens; 4 need a manual download
+  - option **All 35**: about 4-6M tokens, may hit the usage limit
+  _Recommendation:_ Core 8 first: they cover parts (b), (d), (e), (f) and the main criticism; add the evaluation-metric papers (2, 10, 11) only if the method section needs them
 
 ## Open, other
 
@@ -51,6 +59,17 @@ None.
 
 ## Answered or skipped (newest first)
 
+- **Q-037** (needs: anyone; asked 2026-12-15 by claude)
+  How do we set and defend the tools' thresholds so they are not hand-fitted and transfer to other services and machines?
+  _Why it matters:_ Owner, 15-12-2026: hardcoded thresholds may be called overfit by reviewers, they made transfer between services/infrastructures hard, and the agent must not pick them (non-determinism, a separate research problem). Today about 129 of 174 named thresholds in blueprints 0-74 are absolute; the 25 new tools add more. T0.9 covers only machine size.
+  _What was found:_ The sweeps showed both sides: bars set from the mechanism held on 18 of 25 new tools with 0 false alarms; bars fitted to data (blueprint 23's 1.35x) broke when the data grew
+  _Where it comes from:_ [research-docs/docs/t0_5-old-tools-on-new-runs.md](docs/t0_5-old-tools-on-new-runs.md)
+  - option **A**: full method - classify constants (mechanism / evidence floor / calibrated bar); calibrated bars set by a fixed rule from healthy data; tools output their measured values; report separation margin, AUROC and a x0.5/x2 sensitivity per blueprint; leave-one-environment-out; site calibration script as the transfer mechanism (widens T0.9: plan unlock + G2; all 100 tools touched; sweeps re-run)
+  - option **B**: evidence only - keep today's bars, add value output, margins, AUROC, sensitivity and leave-one-environment-out (no bar changes; cheaper; does not solve transfer)
+  - option **C**: T0.9 as planned (machine-aware bars only)
+  _Recommendation:_ A, after a short literature check on threshold setting in top-venue RCA and anomaly-detection papers, so the method cites established practice
+  **Answer:** A: the full method (owner, 16-12-2026). Start with a literature check on how thresholds are set and defended; then the plan change that widens T0.9 (unlock + G2).  
+  _by Yuvraj Sehgal on 2026-12-16T11:38_
 - **Q-035** (needs: anyone; asked 2026-12-15 by claude)
   Widen T0.5's file scope to the old blueprints' tools and results (1-64) to fix their false alarms on the new runs?
   _Why it matters:_ The sweeps ran the 75 old tools on 603 runs they had never seen (v4 batches 3-5, T0.8). Several fire: 23/50 call_fanout on 80 runs (stuck_call, bad_port, stale_lock, ...), 4 mem_pressure on 36 memory look-alikes, 55 paced_calls on 32, 62 gc_work on 18, 53 slow_answers on 16, 57/56/61 on 15 each. Fixing them changes frozen v1.2 blueprints (tools, RESULTS.md, rule history) and needs their own-run and full sweeps again. T0.5's scope is the new folders 75-99 only.
