@@ -5,15 +5,7 @@ Blocking questions must be answered (or skipped with a reason) before work chang
 
 ## Open, blocking
 
-- **Q-038** [blocking] (needs: anyone; asked 2026-12-16 by claude)
-  Which papers of round r2 (thresholds) to fetch and read?
-  _Why it matters:_ Decides what is read before the threshold method (Q-037, option A) is written into the plan.
-  _What was found:_ 35 candidates; Tier 1 = 14 (rule-set thresholds from normal data: SPOT, conformal p-values, Alves 2010, Bodik 2010, FBDetect; sensitivity: Arcelli 2014; evaluation criticism: Kim 2022, Fang 2026, Sarfraz 2024; transfer: Lyu 2021, NSDI 2025 slow-fault paper); 4 of the 14 have no open PDF
-  _Where it comes from:_ [research-docs/literature/candidates-r2-thresholds.md](literature/candidates-r2-thresholds.md)
-  - option **Core 8**: the Tier 1 papers that decide the method (rows 1, 3, 4, 5, 6, 7, 8, 13): about 1-1.5M tokens; 3 need a manual download (6, 8, 13 or its open TOCS version)
-  - option **Tier 1, all 14**: about 1.5-2.5M tokens; 4 need a manual download
-  - option **All 35**: about 4-6M tokens, may hit the usage limit
-  _Recommendation:_ Core 8 first: they cover parts (b), (d), (e), (f) and the main criticism; add the evaluation-metric papers (2, 10, 11) only if the method section needs them
+None.
 
 ## Open, other
 
@@ -56,6 +48,16 @@ Blocking questions must be answered (or skipped with a reason) before work chang
   Blueprint 23 (code_n_plus_one) finds 0 of its 6 own runs with the tool it ships: keep it in the 100, give it back its own rule, or count it as failing?
   _Why it matters:_ Found in T0.5's re-sweep (15-12-2026), not caused by it. Since 01-12-2026 blueprints 23 and 50 share call_fanout.py; its bar was raised from 1.35 to 2.0 after the 895-run sweep (1.35 fired on 160 runs of 24 other problems). The six n_plus_one runs rise only 1.45-1.57 times, so the tool says NO on all six. Blueprint 23's RESULTS still reported 6 of 6 (the old 1.35 rule). Options: A keep and say so; B a separate rule for 23 at 1.35 with the new MIN_IN_KEPT condition and other guards, re-swept (it may still fire on Java services whose calls drift 1.4x); C count 23 as failing the evidence step (99 blueprints).
   _Deferred. Default for now:_ Keep blueprint 23 in the set, with its status and RESULTS saying plainly that the shipped tool does not reach a verdict on its own runs; the count is then 99 blueprints with a working tool plus this one
+- **Q-038** (needs: anyone; asked 2026-12-16 by claude)
+  Which papers of round r2 (thresholds) to fetch and read?
+  _Why it matters:_ Decides what is read before the threshold method (Q-037, option A) is written into the plan.
+  _What was found:_ 35 candidates; Tier 1 = 14 (rule-set thresholds from normal data: SPOT, conformal p-values, Alves 2010, Bodik 2010, FBDetect; sensitivity: Arcelli 2014; evaluation criticism: Kim 2022, Fang 2026, Sarfraz 2024; transfer: Lyu 2021, NSDI 2025 slow-fault paper); 4 of the 14 have no open PDF
+  _Where it comes from:_ [research-docs/literature/candidates-r2-thresholds.md](literature/candidates-r2-thresholds.md)
+  - option **Core 8**: the Tier 1 papers that decide the method (rows 1, 3, 4, 5, 6, 7, 8, 13): about 1-1.5M tokens; 3 need a manual download (6, 8, 13 or its open TOCS version)
+  - option **Tier 1, all 14**: about 1.5-2.5M tokens; 4 need a manual download
+  - option **All 35**: about 4-6M tokens, may hit the usage limit
+  _Recommendation:_ Core 8 first: they cover parts (b), (d), (e), (f) and the main criticism; add the evaluation-metric papers (2, 10, 11) only if the method section needs them
+  _Deferred. Default for now:_ No paper is fetched yet; the candidate list is first checked against abstracts and DBLP (answer expected: after the candidate list is verified (abstracts read, DBLP searched))
 
 ## Answered or skipped (newest first)
 

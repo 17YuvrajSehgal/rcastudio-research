@@ -151,3 +151,4 @@ One line per entry. Read this first, then open only the entries you need.
 - [0147](0147-2026-12-15-t0-5-scope-widened-to-old-blueprints-23-50-55-loos.md) 2026-12-15 · deviation · T0.5 scope widened to old blueprints 23, 50, 55 (loose tools)
 - [0148](0148-2026-12-16-q-037-answered-a-the-full-method-owner-16-12-2026-.md) 2026-12-16 · question · Q-037 answered: A: the full method (owner, 16-12-2026). Start with a...
 - [0149](0149-2026-12-16-literature-round-r2-thresholds-35-candidates.md) 2026-12-16 · note · Literature round r2 (thresholds): 35 candidates
+- [0150](0150-2026-12-16-q-038-deferred-no-paper-is-fetched-yet-the-candida.md) 2026-12-16 · question-deferred · Q-038 deferred: No paper is fetched yet; the candidate list is first checked
