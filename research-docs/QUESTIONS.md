@@ -48,6 +48,9 @@ None.
   Blueprint 23 (code_n_plus_one) finds 0 of its 6 own runs with the tool it ships: keep it in the 100, give it back its own rule, or count it as failing?
   _Why it matters:_ Found in T0.5's re-sweep (15-12-2026), not caused by it. Since 01-12-2026 blueprints 23 and 50 share call_fanout.py; its bar was raised from 1.35 to 2.0 after the 895-run sweep (1.35 fired on 160 runs of 24 other problems). The six n_plus_one runs rise only 1.45-1.57 times, so the tool says NO on all six. Blueprint 23's RESULTS still reported 6 of 6 (the old 1.35 rule). Options: A keep and say so; B a separate rule for 23 at 1.35 with the new MIN_IN_KEPT condition and other guards, re-swept (it may still fire on Java services whose calls drift 1.4x); C count 23 as failing the evidence step (99 blueprints).
   _Deferred. Default for now:_ Keep blueprint 23 in the set, with its status and RESULTS saying plainly that the shipped tool does not reach a verdict on its own runs; the count is then 99 blueprints with a working tool plus this one
+
+## Answered or skipped (newest first)
+
 - **Q-038** (needs: anyone; asked 2026-12-16 by claude)
   Which papers of round r2 (thresholds) to fetch and read?
   _Why it matters:_ Decides what is read before the threshold method (Q-037, option A) is written into the plan.
@@ -57,10 +60,8 @@ None.
   - option **Tier 1, all 14**: about 1.5-2.5M tokens; 4 need a manual download
   - option **All 35**: about 4-6M tokens, may hit the usage limit
   _Recommendation:_ Core 8 first: they cover parts (b), (d), (e), (f) and the main criticism; add the evaluation-metric papers (2, 10, 11) only if the method section needs them
-  _Deferred. Default for now:_ No paper is fetched yet; the candidate list is first checked against abstracts and DBLP (answer expected: after the candidate list is verified (abstracts read, DBLP searched))
-
-## Answered or skipped (newest first)
-
+  **Answer:** The core 9: rows 1, 3, 4, 5, 6, 7, 8, 22, 31 (owner, 16-12-2026). The owner downloads by hand any paper that cannot be fetched.  
+  _by Yuvraj Sehgal on 2026-12-16T12:23_
 - **Q-037** (needs: anyone; asked 2026-12-15 by claude)
   How do we set and defend the tools' thresholds so they are not hand-fitted and transfer to other services and machines?
   _Why it matters:_ Owner, 15-12-2026: hardcoded thresholds may be called overfit by reviewers, they made transfer between services/infrastructures hard, and the agent must not pick them (non-determinism, a separate research problem). Today about 129 of 174 named thresholds in blueprints 0-74 are absolute; the 25 new tools add more. T0.9 covers only machine size.
