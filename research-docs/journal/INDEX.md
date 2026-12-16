@@ -154,3 +154,4 @@ One line per entry. Read this first, then open only the entries you need.
 - [0150](0150-2026-12-16-q-038-deferred-no-paper-is-fetched-yet-the-candida.md) 2026-12-16 · question-deferred · Q-038 deferred: No paper is fetched yet; the candidate list is first checked
 - [0151](0151-2026-12-16-q-038-answered-the-core-9-rows-1-3-4-5-6-7-8-22-31.md) 2026-12-16 · question · Q-038 answered: The core 9: rows 1, 3, 4, 5, 6, 7, 8, 22, 31 (owner,...
 - [0152](0152-2026-12-16-literature-r2-6-of-the-core-9-read-what-they-chang.md) 2026-12-16 · note · Literature r2: 6 of the core 9 read; what they change in the threshold method
+- [0153](0153-2026-12-16-literature-r2-complete-9-of-9-read-threshold-metho.md) 2026-12-16 · note · Literature r2 complete (9 of 9 read); threshold method written as a proposal
